@@ -16,7 +16,7 @@
     <ng-container *ngIf="currentState as s">
       <div class="message" *ngIf="s.state === 'error' || (s.state === 'loaded' && !s.articles.length)" role="alert">
         <h2>The news did not load</h2>
-        <p>Check your connection, then select Refresh.</p>
+        <p>Wait a moment, then select Refresh.</p>
       </div>
 
       <div class="list" *ngIf="s.state === 'loading' && !s.articles.length" role="status" aria-label="Loading stories">

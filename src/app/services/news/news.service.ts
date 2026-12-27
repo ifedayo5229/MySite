@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, isDevMode } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, of, Subject, BehaviorSubject, timer } from 'rxjs';
 import { map, switchMap, catchError, takeUntil, tap } from 'rxjs/operators';
@@ -15,7 +15,9 @@ import {
 export class NewsService implements OnDestroy {
 
   private readonly HN_BASE = 'https://hacker-news.firebaseio.com/v0';
-  private readonly DEVTO_BASE = 'https://dev.to/api';
+  // Live, Netlify fetches Dev.to for the visitor (see src/_redirects), because some networks cannot reach it.
+  // The dev server has no such route, so it asks Dev.to directly.
+  private readonly DEVTO_ARTICLES = isDevMode() ? 'https://dev.to/api/articles' : '/api/devto/articles';
   private readonly REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
   private hnCache$ = new BehaviorSubject<NewsArticle[]>([]);
@@ -56,7 +58,7 @@ export class NewsService implements OnDestroy {
 
   getDevToArticles(perPage: number = 20): Observable<NewsArticle[]> {
     return this.http.get<DevToArticleRaw[]>(
-      `${this.DEVTO_BASE}/articles?per_page=${perPage}&top=7`
+      `${this.DEVTO_ARTICLES}?per_page=${perPage}&top=7`
     ).pipe(
       map(articles => articles.map(a => this.mapDevToToArticle(a))),
       tap(articles => this.devtoCache$.next(articles)),
