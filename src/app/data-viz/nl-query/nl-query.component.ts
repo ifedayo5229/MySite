@@ -31,7 +31,7 @@ export class NlQueryComponent implements OnDestroy {
 
   queryText = '';
   latest?: NlQueryResult;
-  readonly quickQueries = ['Show the highest', 'What is the total?', 'Compare two columns', 'Show a scatter plot'];
+  readonly quickQueries = ['Show the highest', 'What is the total?', 'Show a pie chart', 'Compare two columns', 'Show a scatter plot'];
   private sub: Subscription;
 
   constructor(private dataVizService: DataVizService) {

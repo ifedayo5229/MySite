@@ -2,7 +2,7 @@
 
 export type DataFormat = 'csv' | 'json' | 'tsv' | 'unknown';
 export type ColumnType = 'number' | 'string' | 'date' | 'boolean';
-export type ChartType = 'bar' | 'line' | 'pie' | 'doughnut' | 'radar' | 'scatter' | 'polarArea';
+export type ChartType = 'bar' | 'line' | 'pie' | 'doughnut' | 'radar' | 'scatter' | 'polarArea' | 'area' | 'stacked' | 'ranked';
 
 export interface DetectedColumn {
   name: string;

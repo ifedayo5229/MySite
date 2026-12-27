@@ -14,6 +14,9 @@ export const SERIES_COLORS = {
 /** Beyond this, charts are unreadable and the page slows down. */
 const MAX_ROWS = 5000;
 
+/** More points than this turn a radar into a circle. */
+const RADAR_ROWS = 12;
+
 @Injectable({ providedIn: 'root' })
 export class DataVizService {
 
@@ -257,9 +260,11 @@ export class DataVizService {
       });
     }
     if (label) {
+      // One bar for each of hundreds of rows is a solid block, so totals for each group come first.
+      const crowded = dataset.rowCount > 60 ? 0.6 : 0;
       numCols.slice(0, 6).forEach((col, i) => suggestions.push({
         type: 'bar', title: `${col} by ${label}`, description: `Compare each ${label}`,
-        xAxis: label, yAxis: col, confidence: 0.95 - i * 0.05, icon: 'bar_chart'
+        xAxis: label, yAxis: col, confidence: 0.95 - i * 0.05 - crowded, icon: 'bar_chart'
       }));
       if (together.length > 1) {
         suggestions.push({
@@ -267,10 +272,39 @@ export class DataVizService {
           xAxis: label, yAxis: together.join(','), confidence: 0.6, icon: 'stacked_bar_chart'
         });
       }
-      if (dataset.rowCount <= 6 && dataset.rows.every(r => r[first] >= 0)) {
+      const amount = numCols.find(c => this.addsUp(c) && this.noNegatives(dataset, c));
+      const group = this.groupColumn(dataset);
+      if (amount && group) {
+        const share = { xAxis: group, yAxis: amount };
+        suggestions.push(
+          { ...share, type: 'doughnut', title: `Share of ${amount} by ${group}`, description: 'Doughnut, with the total in the middle', confidence: 0.58, icon: 'donut_large' },
+          { ...share, type: 'pie', title: `Share of ${amount} by ${group}`, description: 'Pie chart', confidence: 0.57, icon: 'pie_chart' },
+          { ...share, type: 'polarArea', title: `${amount} by ${group}, as a polar chart`, description: 'Longer slices are bigger', confidence: 0.45, icon: 'track_changes' }
+        );
+      }
+      const by = group || label;
+      if (amount && !this.isTime(dataset, by) && this.groupTotals(dataset, by, amount).length > 2) {
         suggestions.push({
-          type: 'doughnut', title: `Share of ${first}`, description: `Each ${label} as part of the total`,
-          xAxis: label, yAxis: first, confidence: 0.55, icon: 'donut_large'
+          type: 'ranked', title: `${by}, ranked by ${amount}`, description: 'The 10 biggest, highest first',
+          xAxis: by, yAxis: amount, confidence: 0.575, icon: 'leaderboard'
+        });
+      }
+      if (this.isTime(dataset, label)) {
+        suggestions.push({
+          type: 'area', title: `${first} over time, filled`, description: 'Shows the size as well as the trend',
+          xAxis: label, yAxis: first, confidence: 0.54, icon: 'area_chart'
+        });
+      }
+      if (together.length > 1 && together.every(c => this.addsUp(c) && this.noNegatives(dataset, c))) {
+        suggestions.push({
+          type: 'stacked', title: `${this.list(together)}, stacked`, description: 'For columns that add up to a whole',
+          xAxis: label, yAxis: together.join(','), confidence: 0.53, icon: 'stacked_bar_chart'
+        });
+      }
+      if (together.length > 1 && dataset.rowCount >= 3 && dataset.rowCount <= RADAR_ROWS) {
+        suggestions.push({
+          type: 'radar', title: `${this.list(together)}, as a radar`, description: `One point for each ${label}`,
+          xAxis: label, yAxis: together.join(','), confidence: 0.44, icon: 'radar'
         });
       }
     }
@@ -304,6 +338,33 @@ export class DataVizService {
       || col.sampleValues.every(v => this.isDate(String(v).trim()));
   }
 
+  /** Temperatures, prices and percentages cannot be added together, so a share of their total means nothing. */
+  private addsUp(column: string): boolean {
+    return !/%|(^|[^a-z])(temp|temperature|humidity|rate|ratio|percent|percentage|average|avg|mean|price|score|rating|age|year|rank|index|id|wind|speed|kmh|growth|satisfaction)([^a-z]|$)/i.test(column);
+  }
+
+  private noNegatives(dataset: ParsedDataset, column: string): boolean {
+    return dataset.rows.every(r => !(r[column] < 0)) && dataset.rows.some(r => r[column] > 0);
+  }
+
+  /** The column to split a total by: one whose values repeat, such as Branch, or the row names when there are not too many. */
+  private groupColumn(dataset: ParsedDataset): string | undefined {
+    const repeating = dataset.columns.find(c => c.type === 'string' && c.uniqueCount > 1 && c.uniqueCount <= 12 && c.uniqueCount < dataset.rowCount);
+    if (repeating) return repeating.name;
+    const label = dataset.columns.find(c => c.name === this.labelColumn(dataset));
+    return label && label.uniqueCount > 1 && label.uniqueCount <= 50 ? label.name : undefined;
+  }
+
+  /** Adds up a column for each group, biggest first. */
+  private groupTotals(dataset: ParsedDataset, group: string, column: string): { label: string; value: number }[] {
+    const totals = new Map<string, number>();
+    dataset.rows.forEach(r => {
+      const label = String(r[group] ?? '').trim() || 'Blank';
+      totals.set(label, (totals.get(label) || 0) + (Number(r[column]) || 0));
+    });
+    return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  }
+
   /** Columns that can share an axis with the first one, so small values are not flattened by large ones. */
   private sameScale(dataset: ParsedDataset, columns: string[]): string[] {
     const peak = (c: string) => dataset.rows.reduce((m, r) => Math.max(m, Math.abs(r[c] || 0)), 0);
@@ -327,12 +388,17 @@ export class DataVizService {
     switch (type) {
       case 'bar':
       case 'line':
+      case 'area':
+      case 'stacked':
         config = this.buildAxisChart(type, labels, dataset.rows, yColumns);
         break;
       case 'pie':
       case 'doughnut':
       case 'polarArea':
-        config = this.buildCircularChart(type, labels, dataset.rows, yColumns[0]);
+        config = this.buildCircularChart(type, this.groupTotals(dataset, xAxis!, yColumns[0]), yColumns[0]);
+        break;
+      case 'ranked':
+        config = this.buildRankedChart(this.groupTotals(dataset, xAxis!, yColumns[0]).slice(0, 10), yColumns[0]);
         break;
       case 'radar':
         config = this.buildRadarChart(labels, dataset.rows, yColumns);
@@ -357,64 +423,98 @@ export class DataVizService {
   }
 
   private buildAxisChart(type: ChartType, labels: string[], rows: Record<string, any>[], yColumns: string[]): any {
+    const line = type === 'line' || type === 'area';
+    const stacked = type === 'stacked';
     const datasets = yColumns.slice(0, this.COLORS.length).map((col, i) => ({
       label: col,
       data: rows.map(r => r[col]),
-      backgroundColor: this.COLORS[i],
+      // The last two digits make the fill see-through.
+      backgroundColor: type === 'area' ? this.COLORS[i] + '33' : this.COLORS[i],
       borderColor: this.COLORS[i],
-      ...(type === 'line'
-        ? { borderWidth: 2, fill: false, tension: 0, pointRadius: rows.length > 40 ? 0 : 4, pointHoverRadius: 6 }
+      ...(line
+        ? { borderWidth: 2, fill: type === 'area', pointBackgroundColor: this.COLORS[i], tension: 0, pointRadius: rows.length > 40 ? 0 : 4, pointHoverRadius: 6 }
         : { borderWidth: 0, borderRadius: 4, maxBarThickness: 40, categoryPercentage: 0.75, barPercentage: 0.9 })
     }));
     return {
-      type,
+      type: line ? 'line' : 'bar',
       data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: { legend: this.legend(datasets.length > 1), tooltip: this.tooltip() },
         scales: {
-          x: { grid: { display: false }, ticks: { font: this.font } },
-          y: { grid: {}, border: { display: false }, ticks: { font: this.font, maxTicksLimit: 6 }, beginAtZero: true }
+          x: { stacked, grid: { display: false }, ticks: { font: this.font } },
+          y: { stacked, grid: {}, border: { display: false }, ticks: { font: this.font, maxTicksLimit: 6 }, beginAtZero: true }
         }
       }
     };
   }
 
-  /** Four slices at most, and the rest together as Other. */
-  private buildCircularChart(type: ChartType, labels: string[], rows: Record<string, any>[], yCol: string): any {
-    let slices = rows.map((r, i) => ({ label: labels[i], value: Number(r[yCol]) || 0 })).sort((a, b) => b.value - a.value);
-    if (slices.length > this.COLORS.length) {
+  /** Four slices at most, and the rest together as Other. The legend carries each share, so nobody has to judge angles. */
+  private buildCircularChart(type: ChartType, slices: { label: string; value: number }[], yCol: string): any {
+    const other = slices.length > this.COLORS.length;
+    if (other) {
       const rest = slices.slice(this.COLORS.length - 1);
-      slices = [...slices.slice(0, this.COLORS.length - 1), { label: 'Other', value: rest.reduce((t, s) => t + s.value, 0) }];
+      slices = [...slices.slice(0, this.COLORS.length - 1), { label: `Other (${rest.length})`, value: rest.reduce((t, s) => t + s.value, 0) }];
     }
+    const total = slices.reduce((t, s) => t + s.value, 0) || 1;
+    const share = (value: number) => value > 0 && value / total < 0.01 ? '<1%' : `${Math.round(value / total * 100)}%`;
+    const short = (text: string) => text.length > 22 ? `${text.slice(0, 21)}…` : text;
     return {
       type,
       data: {
-        labels: slices.map(s => s.label),
-        datasets: [{ label: yCol, data: slices.map(s => s.value), backgroundColor: slices.map((_, i) => this.COLORS[i]), borderWidth: 2 }]
+        labels: slices.map(s => `${short(s.label)}  ${share(s.value)}`),
+        datasets: [{
+          label: yCol, data: slices.map(s => s.value), backgroundColor: slices.map((_, i) => other && i === slices.length - 1 ? '#8a9189' : this.COLORS[i]), hoverOffset: 6,
+          ...(type === 'doughnut' ? { borderWidth: 0, borderRadius: 6, spacing: 3 } : { borderWidth: 2 })
+        }]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
+        layout: { padding: 6 },
+        ...(type === 'doughnut' ? { cutout: '68%' } : {}),
+        ...(type === 'polarArea' ? { scales: { r: { ticks: { display: false, maxTicksLimit: 4 }, grid: {} } } } : {}),
         plugins: { legend: { ...this.legend(true), position: 'right' }, tooltip: this.tooltip() }
       }
     };
   }
 
+  /** Bars on their side, so long names have room. */
+  private buildRankedChart(bars: { label: string; value: number }[], yCol: string): any {
+    return {
+      type: 'bar',
+      data: {
+        labels: bars.map(b => b.label),
+        datasets: [{ label: yCol, data: bars.map(b => b.value), backgroundColor: this.COLORS[0], borderWidth: 0, borderRadius: 4, maxBarThickness: 26 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', axis: 'y', intersect: false },
+        plugins: { legend: this.legend(false), tooltip: this.tooltip() },
+        scales: {
+          x: { grid: {}, border: { display: false }, ticks: { font: this.font, maxTicksLimit: 5 }, beginAtZero: true },
+          y: { grid: { display: false }, ticks: { font: this.font, autoSkip: false } }
+        }
+      }
+    };
+  }
+
+  /** One spoke for each row and one shape for each column. */
   private buildRadarChart(labels: string[], rows: Record<string, any>[], yColumns: string[]): any {
     return {
       type: 'radar',
       data: {
-        labels: yColumns,
-        datasets: rows.slice(0, this.COLORS.length).map((row, i) => ({
-          label: labels[i], data: yColumns.map(c => row[c]),
-          borderColor: this.COLORS[i], backgroundColor: 'transparent', pointBackgroundColor: this.COLORS[i], borderWidth: 2, pointRadius: 4
+        labels: labels.slice(0, RADAR_ROWS),
+        datasets: yColumns.slice(0, this.COLORS.length).map((col, i) => ({
+          label: col, data: rows.slice(0, RADAR_ROWS).map(r => r[col]),
+          borderColor: this.COLORS[i], backgroundColor: this.COLORS[i] + '1f', pointBackgroundColor: this.COLORS[i], borderWidth: 2, pointRadius: 3
         }))
       },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: this.legend(true), tooltip: this.tooltip() },
-        scales: { r: { grid: {}, ticks: { display: false }, pointLabels: { font: this.font } } }
+        scales: { r: { beginAtZero: true, grid: {}, ticks: { font: this.font, maxTicksLimit: 4, backdropColor: 'transparent' }, pointLabels: { font: this.font } } }
       }
     };
   }
@@ -494,8 +594,18 @@ export class DataVizService {
     let chart: GeneratedChart | undefined;
     let summary = '';
 
+    // Naming a kind of chart comes first, so "a pie chart of total sales" draws a pie.
+    const asked = this.namedChart(q);
+    if (asked) {
+      const suggestion = this.chartFor(asked, dataset, numCols, this.findAllMentionedColumns(q, numCols));
+      if (typeof suggestion === 'string') interpretation = suggestion;
+      else {
+        interpretation = `Here is ${suggestion.title}.`;
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
     // Pattern: "show me the trend" / "trend of X"
-    if (q.includes('trend') || q.includes('over time') || q.includes('progression')) {
+    else if (q.includes('trend') || q.includes('over time') || q.includes('progression')) {
       const col = this.findMentionedColumn(q, numCols) || numCols[0];
       const xCol = this.labelColumn(dataset);
       if (col) {
@@ -513,16 +623,6 @@ export class DataVizService {
       if (cols.length >= 2) {
         interpretation = `Here are ${cols[0]} and ${cols[1]} side by side.`;
         const suggestion: ChartSuggestion = { type: 'bar', title: `${cols[0]} and ${cols[1]}`, description: '', xAxis: xCol, yAxis: cols.join(','), confidence: 1, icon: 'bar_chart' };
-        chart = this.generateChart(dataset, suggestion);
-      }
-    }
-    // Pattern: "distribution" / "breakdown" / "proportion"
-    else if (q.includes('distribution') || q.includes('breakdown') || q.includes('proportion') || q.includes('share')) {
-      const col = this.findMentionedColumn(q, numCols) || numCols[0];
-      const xCol = this.labelColumn(dataset);
-      if (col) {
-        interpretation = `Here is each share of ${col}.`;
-        const suggestion: ChartSuggestion = { type: 'doughnut', title: `Share of ${col}`, description: '', xAxis: xCol, yAxis: col, confidence: 1, icon: 'donut_large' };
         chart = this.generateChart(dataset, suggestion);
       }
     }
@@ -577,21 +677,6 @@ export class DataVizService {
         chart = this.generateChart(dataset, suggestion);
       }
     }
-    // Pattern: "bar chart" / "pie chart" etc
-    else if (q.includes('bar') || q.includes('pie') || q.includes('line chart') || q.includes('radar')) {
-      let chartType: ChartType = 'bar';
-      if (q.includes('pie')) chartType = 'pie';
-      if (q.includes('line')) chartType = 'line';
-      if (q.includes('radar')) chartType = 'radar';
-      const col = this.findMentionedColumn(q, numCols) || numCols[0];
-      const xCol = this.labelColumn(dataset);
-      const yAxisVal = chartType === 'radar' ? numCols.join(',') : (col || numCols[0]);
-      interpretation = `Here is a ${chartType} chart.`;
-      if (col || numCols[0]) {
-        const suggestion: ChartSuggestion = { type: chartType, title: this.list(yAxisVal.split(',')), description: '', xAxis: xCol, yAxis: yAxisVal, confidence: 1, icon: 'bar_chart' };
-        chart = this.generateChart(dataset, suggestion);
-      }
-    }
     // Default: show all metrics as bar
     else {
       if (numCols.length >= 1 && catCols.length >= 1) {
@@ -608,6 +693,39 @@ export class DataVizService {
     const result: NlQueryResult = { query, interpretation, chart, summary, timestamp: new Date() };
     this.queries$.next([...this.queries$.value, result]);
     return result;
+  }
+
+  private namedChart(q: string): ChartType | undefined {
+    const kinds: [RegExp, ChartType][] = [
+      [/\b(doughnut|donut|distribution|breakdown|proportions?|share)\b/, 'doughnut'], [/\bpie\b/, 'pie'], [/\bpolar\b/, 'polarArea'],
+      [/\bradar\b/, 'radar'], [/\barea chart\b/, 'area'], [/\bstacked\b/, 'stacked'], [/\b(rank|ranked|ranking)\b/, 'ranked'],
+      [/\bline (chart|graph)\b/, 'line'], [/\bbar (chart|graph)\b/, 'bar']
+    ];
+    // "A pie chart of the share of sales" names the pie.
+    return /\bpie\b/.test(q) ? 'pie' : kinds.find(([words]) => words.test(q))?.[1];
+  }
+
+  /** What to draw for a kind of chart, or a sentence that says why it cannot be drawn. */
+  private chartFor(type: ChartType, dataset: ParsedDataset, numCols: string[], mentioned: string[]): ChartSuggestion | string {
+    if (!numCols.length) return 'There are not enough number columns in this data to answer that.';
+    const label = this.labelColumn(dataset);
+    const base = { type, description: '', confidence: 1, icon: 'bar_chart' };
+    if (type === 'doughnut' || type === 'pie' || type === 'polarArea' || type === 'ranked') {
+      const group = this.groupColumn(dataset) || (type === 'ranked' ? label : undefined);
+      const col = mentioned[0] || numCols.find(c => this.addsUp(c) && this.noNegatives(dataset, c));
+      if (!group) return `Every ${label} is different and there are too many to show as slices. Try a ranking or a bar chart.`;
+      if (!col) return 'These columns do not add up to a total, so they cannot be shown as shares. Try a bar chart.';
+      if (type !== 'ranked' && !this.noNegatives(dataset, col)) return `${col} has values below zero, so it cannot be shown as shares. Try a bar chart.`;
+      const title = type === 'ranked' ? `${group}, ranked by ${col}` : type === 'polarArea' ? `${col} by ${group}, as a polar chart` : `Share of ${col} by ${group}`;
+      return { ...base, title, xAxis: group, yAxis: col };
+    }
+    if (type === 'radar' && (dataset.rowCount < 3 || dataset.rowCount > RADAR_ROWS)) return `A radar chart needs between 3 and ${RADAR_ROWS} rows, and this data has ${dataset.rowCount.toLocaleString()}. Try a line or bar chart.`;
+    if (type === 'radar' || type === 'stacked') {
+      const cols = mentioned.length > 1 ? mentioned : this.sameScale(dataset, numCols);
+      return { ...base, title: `${this.list(cols)}, ${type === 'radar' ? 'as a radar' : 'stacked'}`, xAxis: label, yAxis: cols.join(',') };
+    }
+    const col = mentioned[0] || numCols[0];
+    return { ...base, title: `${col} by ${label}`, xAxis: label, yAxis: col };
   }
 
   private findMentionedColumn(query: string, columns: string[]): string | undefined {

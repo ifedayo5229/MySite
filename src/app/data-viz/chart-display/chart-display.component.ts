@@ -1,11 +1,35 @@
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
-import { Chart, registerables } from 'chart.js';
+import { Chart, Plugin, registerables } from 'chart.js';
 import { Subscription } from 'rxjs';
-import { GeneratedChart } from '../../models/data-viz.model';
+import { ChartType, GeneratedChart } from '../../models/data-viz.model';
 import { DataVizService, SERIES_COLORS } from '../../services/data-viz/data-viz.service';
 import { ThemeService } from '../../services/theme/theme.service';
 
 Chart.register(...registerables);
+
+const NAMES: Record<ChartType, string> = {
+  bar: 'bar', line: 'line', area: 'area', stacked: 'stacked bar', ranked: 'ranked bar', pie: 'pie', doughnut: 'doughnut', polarArea: 'polar', radar: 'radar', scatter: 'scatter'
+};
+
+/** Writes the total in the middle of a doughnut. */
+const totalInMiddle = (ink: string, muted: string): Plugin => ({
+  id: 'totalInMiddle',
+  afterDraw({ ctx, chartArea: area, data }) {
+    const total = (data.datasets[0].data as number[]).reduce((t, v) => t + v, 0);
+    const x = (area.left + area.right) / 2;
+    const y = (area.top + area.bottom) / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ink;
+    ctx.font = "600 24px 'IBM Plex Sans', sans-serif";
+    ctx.fillText(new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(total), x, y - 8);
+    ctx.fillStyle = muted;
+    ctx.font = "13px 'IBM Plex Sans', sans-serif";
+    ctx.fillText('Total', x, y + 14);
+    ctx.restore();
+  }
+});
 
 @Component({
   selector: 'app-chart-display',
@@ -15,13 +39,15 @@ Chart.register(...registerables);
       <button (click)="downloadChart()" [attr.aria-label]="'Download ' + chart.title + ' as an image'" matTooltip="Download as an image"><mat-icon>download</mat-icon></button>
       <button (click)="remove()" [attr.aria-label]="'Remove ' + chart.title" matTooltip="Remove"><mat-icon>close</mat-icon></button>
     </header>
-    <div class="plot"><canvas #chartCanvas role="img" [attr.aria-label]="chart.title + ', ' + chart.type + ' chart. The figures are in the table below.'"></canvas></div>
+    <div class="plot"><canvas #chartCanvas role="img" [attr.aria-label]="chart.title + ', ' + kind + ' chart. The figures are in the table below.'"></canvas></div>
   `,
   styleUrls: ['./chart-display.component.scss']
 })
 export class ChartDisplayComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() chart!: GeneratedChart;
   @ViewChild('chartCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+
+  get kind(): string { return NAMES[this.chart.type]; }
 
   private chartInstance: Chart | null = null;
   private themeSub?: Subscription;
@@ -65,7 +91,13 @@ export class ChartDisplayComponent implements AfterViewInit, OnChanges, OnDestro
       if (scale.pointLabels) { scale.pointLabels.color = muted; scale.angleLines = { color: line }; }
     }
     config.options.plugins.legend.labels.color = muted;
-    if (this.chart.type === 'doughnut' || this.chart.type === 'pie') config.data.datasets[0].borderColor = surface;
+    if (['doughnut', 'pie', 'polarArea'].includes(this.chart.type)) {
+      config.data.datasets[0].borderColor = surface;
+      // Hiding a slice would leave the other percentages wrong.
+      config.options.plugins.legend.onClick = () => {};
+      if (canvas.parentElement!.clientWidth < 420) config.options.plugins.legend.position = 'bottom';
+      if (this.chart.type === 'doughnut') config.plugins = [totalInMiddle(dark ? '#f1f3ee' : '#14180f', muted)];
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) config.options.animation = false;
 
     this.chartInstance = new Chart(canvas, config);

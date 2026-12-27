@@ -36,7 +36,9 @@ export class SmartVisualizerComponent implements OnInit, OnDestroy {
   onDataParsed(dataset: ParsedDataset): void {
     this.describe(dataset);
     // Drawn in reverse because the newest chart is shown first.
-    this.suggestions.slice(0, 2).reverse().forEach(s => this.dataVizService.generateChart(dataset, s));
+    const share = this.suggestions.find(s => s.type === 'doughnut');
+    const start = this.suggestions.slice(0, 2);
+    [...start, ...(share && !start.includes(share) ? [share] : [])].reverse().forEach(s => this.dataVizService.generateChart(dataset, s));
   }
 
   addChart(suggestion: ChartSuggestion): void {
