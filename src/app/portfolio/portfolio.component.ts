@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { VisitsService } from '../services/visits/visits.service';
 import { CASE_STUDIES, MORE_PROJECTS } from './portfolio.data';
 
 @Component({
@@ -12,7 +13,7 @@ export class PortfolioComponent {
   formResult = '';
   private formspreeEndpoint = 'https://formspree.io/f/mykzweyb';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private visits: VisitsService) {}
 
   skills = [
     { name: 'Backend', items: ['C#', 'ASP.NET Core', 'ASP.NET MVC', 'ASP.NET Web Forms', 'ASP.NET Zero', 'Entity Framework', 'Hangfire', 'REST APIs'] },
@@ -104,6 +105,7 @@ export class PortfolioComponent {
           this.isSubmitting = false;
           this.formResult = 'Your message was sent. Thank you.';
           form.reset();
+          this.visits.event('contact form sent');
         },
         error: () => {
           this.isSubmitting = false;

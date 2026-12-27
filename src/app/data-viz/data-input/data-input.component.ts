@@ -1,6 +1,7 @@
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { DataVizService } from '../../services/data-viz/data-viz.service';
 import { FILE_TYPES, FileProblem, FileSheet, readDataFile } from '../../services/data-viz/read-file';
+import { VisitsService } from '../../services/visits/visits.service';
 import { ParsedDataset, SAMPLE_DATASETS } from '../../models/data-viz.model';
 
 /** Longer text than this makes the box slow to type in, so it is charted without being shown there. */
@@ -57,7 +58,7 @@ export class DataInputComponent implements OnInit {
   tooLong = false;
   private fileName = '';
 
-  constructor(private dataVizService: DataVizService) {}
+  constructor(private dataVizService: DataVizService, private visits: VisitsService) {}
 
   ngOnInit(): void {
     const current = this.dataVizService.getDataset();
@@ -101,6 +102,7 @@ export class DataInputComponent implements OnInit {
       this.sheets = sheets;
       this.fileName = file.name;
       this.useSheet(0);
+      this.visits.event('file charted');
     } catch (e) {
       this.fileError = e instanceof FileProblem ? e.message : 'That file could not be read. Try again, or paste the data below.';
     } finally {

@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ThemeService } from './services/theme/theme.service';
+import { VisitsService } from './services/visits/visits.service';
 
 @Component({
   selector: 'app-root',
@@ -8,7 +9,9 @@ import { ThemeService } from './services/theme/theme.service';
 })
 export class AppComponent {
   // Created here so the saved light or dark theme applies on every page.
-  constructor(_theme: ThemeService) {}
+  constructor(_theme: ThemeService, visits: VisitsService) {
+    visits.start();
+  }
 
   title = 'AppManagementUI';
   showSidebar = true;
