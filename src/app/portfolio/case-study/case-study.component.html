@@ -7,6 +7,7 @@
     <p class="kind mono">{{ s.kind }}</p>
     <h1 class="title">{{ s.title }}</h1>
     <p class="lead">{{ s.summary }}</p>
+    <a class="btn primary visit" *ngIf="s.link" [href]="s.link" target="_blank" rel="noopener">Visit the live site <mat-icon>open_in_new</mat-icon></a>
   </header>
 
   <app-product-mock [product]="s.slug"></app-product-mock>
@@ -30,7 +31,7 @@
   </section>
 
   <section *ngIf="s.screens">
-    <h2>Screens from the app</h2>
+    <h2>{{ s.link ? 'More of the site' : 'Screens from the app' }}</h2>
     <div class="screens">
       <figure *ngFor="let img of s.screens">
         <a [href]="img.src" target="_blank" rel="noopener"><img [src]="img.src" [alt]="img.alt" width="1800" height="1140" loading="lazy"></a>

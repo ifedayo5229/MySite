@@ -1,10 +1,10 @@
 import { Component, Input } from '@angular/core';
 
-export type ProductName = 'iplan' | 'workhubhq' | 'shoptk';
+export type ProductName = 'iplan' | 'workhubhq' | 'shoptk' | 'zeebee';
 
 /**
  * Product screens. WorkHubHQ is a screenshot of the app with its demo company; iPlan and ShopTK are
- * drawn from their real layouts and colours. Every name and figure is made up.
+ * drawn from their real layouts and colours, with made-up names and figures. Zeebee is its live website.
  */
 @Component({
   selector: 'app-product-mock',
@@ -17,7 +17,8 @@ export class ProductMockComponent {
   readonly labels: Record<ProductName, string> = {
     iplan: 'iPlan change request: the project hierarchy on the left, and an activity with its changed dates and cost on the right',
     workhubhq: 'WorkHubHQ dashboard: requests waiting for a decision, hiring stages, headcount and employees by type',
-    shoptk: 'ShopTK dashboard: products that need restocking, today\'s sales figures, a sales trend and payment methods'
+    shoptk: 'ShopTK dashboard: products that need restocking, today\'s sales figures, a sales trend and payment methods',
+    zeebee: 'Zeebee Foundation home page: a smiling child in a yellow shirt, with the words Reigniting Hope, One Life at a Time'
   };
 
   // iPlan

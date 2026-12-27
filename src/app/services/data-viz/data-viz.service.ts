@@ -11,6 +11,9 @@ export const SERIES_COLORS = {
   dark: ['#e8562c', '#3987e5', '#c98500', '#9085e9', '#199e70']
 };
 
+/** Beyond this, charts are unreadable and the page slows down. */
+const MAX_ROWS = 5000;
+
 @Injectable({ providedIn: 'root' })
 export class DataVizService {
 
@@ -48,6 +51,8 @@ export class DataVizService {
         rows = this.parseAutoDetect(rawText);
     }
 
+    const totalRows = rows.length;
+    rows = rows.slice(0, MAX_ROWS);
     if (rows.length > 0) {
       columns = this.detectColumns(rows);
       rows = this.coerceTypes(rows, columns);
@@ -61,6 +66,7 @@ export class DataVizService {
       columns,
       rows,
       rowCount: rows.length,
+      totalRows,
       createdAt: new Date()
     };
 
@@ -105,28 +111,49 @@ export class DataVizService {
   }
 
   private parseCsv(text: string, delimiter: string): Record<string, any>[] {
-    const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
-    if (lines.length < 2) return [];
-    const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^"|"$/g, ''));
-    return lines.slice(1).map(line => {
-      const values = this.splitCsvLine(line, delimiter);
+    const [head, ...body] = this.splitRows(text, delimiter);
+    if (!head || !body.length) return [];
+    // Every column needs its own name. Commas go, because they separate column names inside a chart.
+    const headers: string[] = [];
+    head.forEach((h, i) => {
+      const name = h.replace(/,/g, ' ').replace(/\s+/g, ' ').trim() || `Column ${i + 1}`;
+      let unique = name;
+      for (let n = 2; headers.includes(unique); n++) unique = `${name} ${n}`;
+      headers.push(unique);
+    });
+    return body.map(values => {
       const row: Record<string, any> = {};
-      headers.forEach((h, i) => row[h] = values[i]?.trim().replace(/^"|"$/g, '') ?? '');
+      headers.forEach((h, i) => row[h] = values[i] ?? '');
       return row;
     });
   }
 
-  private splitCsvLine(line: string, delimiter: string): string[] {
-    const result: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    for (const char of line) {
-      if (char === '"') { inQuotes = !inQuotes; continue; }
-      if (char === delimiter && !inQuotes) { result.push(current); current = ''; continue; }
-      current += char;
+  /** Follows the CSV rules for quotes: a quoted value can hold the delimiter, line breaks and "" for a quote. */
+  private splitRows(text: string, delimiter: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let value = '';
+    let quoted = false;
+    const endRow = () => {
+      row.push(value.trim());
+      if (row.some(v => v)) rows.push(row);
+      row = [];
+      value = '';
+    };
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char !== '"') value += char;
+        else if (text[i + 1] === '"') { value += '"'; i++; }
+        else quoted = false;
+      }
+      else if (char === '"' && !value.trim()) { quoted = true; value = ''; }
+      else if (char === delimiter) { row.push(value.trim()); value = ''; }
+      else if (char === '\n') endRow();
+      else value += char;
     }
-    result.push(current);
-    return result;
+    endRow();
+    return rows;
   }
 
   private parseAutoDetect(text: string): Record<string, any>[] {
@@ -134,9 +161,9 @@ export class DataVizService {
     const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
     if (lines.length < 2) return [];
 
-    for (const delim of ['|', ';', '  ']) {
+    for (const delim of ['|', ';']) {
       if (lines[0].includes(delim)) {
-        return this.parseCsv(text, delim.trim() || '  ');
+        return this.parseCsv(text, delim);
       }
     }
     // Last resort: whitespace separated
@@ -173,13 +200,31 @@ export class DataVizService {
 
   private inferColumnType(values: any[]): ColumnType {
     if (values.length === 0) return 'string';
-    const numCount = values.filter(v => !isNaN(Number(v)) && v !== '').length;
+    const numCount = values.filter(v => this.toNumber(v) !== null).length;
     if (numCount / values.length > 0.8) return 'number';
-    const dateCount = values.filter(v => !isNaN(Date.parse(String(v))) && String(v).length > 4).length;
+    const dateCount = values.filter(v => this.isDate(String(v).trim())).length;
     if (dateCount / values.length > 0.8) return 'date';
     const boolCount = values.filter(v => ['true', 'false', '0', '1', 'yes', 'no'].includes(String(v).toLowerCase())).length;
     if (boolCount / values.length > 0.8) return 'boolean';
     return 'string';
+  }
+
+  /** Browsers read text like "Shop 3" as a date, so the text has to look like one: 2026-01-31, 31/01/2026, Jan 2026 or 5 March. */
+  private isDate(text: string): boolean {
+    return /^\d{1,4}[-\/.]\d{1,2}([-\/.]\d{1,4})?([T\s]\d{1,2}:.*)?$/.test(text)
+      || /^(\d{1,2}(st|nd|rd|th)?[\s-])?(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?([\s,'-]+\d{1,4}){0,2}$/i.test(text);
+  }
+
+  /** Also reads figures as people write them: "1,200", "₦1,200.50", "45%" and "(300)" for minus 300. */
+  private toNumber(value: any): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    if (typeof value !== 'string') return isNaN(Number(value)) ? null : Number(value);
+    const text = value.trim();
+    if (text && !isNaN(Number(text))) return Number(text);
+    const match = /^(\()?(-)?\s?[₦$€£]?\s?(-)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?%?(\))?$/.exec(text);
+    if (!match || !!match[1] !== !!match[5]) return null;
+    const size = Number(match[4].replace(/,/g, ''));
+    return match[1] || match[2] || match[3] ? -size : size;
   }
 
   private coerceTypes(rows: Record<string, any>[], columns: DetectedColumn[]): Record<string, any>[] {
@@ -187,7 +232,7 @@ export class DataVizService {
       const coerced: Record<string, any> = {};
       columns.forEach(col => {
         const val = row[col.name];
-        if (col.type === 'number') coerced[col.name] = val === '' ? null : Number(val);
+        if (col.type === 'number') coerced[col.name] = this.toNumber(val);
         else coerced[col.name] = val;
       });
       return coerced;
@@ -198,7 +243,7 @@ export class DataVizService {
 
   suggestCharts(dataset: ParsedDataset): ChartSuggestion[] {
     const suggestions: ChartSuggestion[] = [];
-    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const numCols = this.figures(dataset);
     const label = this.labelColumn(dataset);
     if (numCols.length === 0) return suggestions;
     const first = numCols[0];
@@ -238,6 +283,13 @@ export class DataVizService {
     return suggestions.sort((a, b) => b.confidence - a.confidence);
   }
 
+  /** Number columns worth charting. A Year column that names the rows is a label, not a figure. */
+  private figures(dataset: ParsedDataset): string[] {
+    const names = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const label = this.labelColumn(dataset);
+    return names.length > 1 ? names.filter(n => n !== label) : names;
+  }
+
   /** The column that names each row: a date or text column, or the first column. */
   private labelColumn(dataset: ParsedDataset): string {
     const col = dataset.columns.find(c => c.type === 'date') || dataset.columns.find(c => c.type === 'string');
@@ -249,7 +301,7 @@ export class DataVizService {
     const col = dataset.columns.find(c => c.name === column);
     if (!col) return false;
     return col.type === 'date' || /\b(date|day|week|month|quarter|year)\b/i.test(column)
-      || col.sampleValues.every(v => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(String(v)));
+      || col.sampleValues.every(v => this.isDate(String(v).trim()));
   }
 
   /** Columns that can share an axis with the first one, so small values are not flattened by large ones. */
@@ -398,7 +450,7 @@ export class DataVizService {
   // ── Data Summary ──────────────────────────────────────────
 
   generateSummary(dataset: ParsedDataset): DataSummary {
-    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const numCols = this.figures(dataset);
     const catCols = dataset.columns.filter(c => c.type === 'string').map(c => c.name);
     const datCols = dataset.columns.filter(c => c.type === 'date').map(c => c.name);
     const insights: string[] = [];
@@ -436,7 +488,7 @@ export class DataVizService {
 
   processNlQuery(query: string, dataset: ParsedDataset): NlQueryResult {
     const q = query.toLowerCase().trim();
-    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const numCols = this.figures(dataset);
     const catCols = dataset.columns.filter(c => c.type === 'string').map(c => c.name);
     let interpretation = '';
     let chart: GeneratedChart | undefined;

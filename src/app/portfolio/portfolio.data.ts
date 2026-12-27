@@ -12,6 +12,8 @@ export interface CaseStudy {
   technologies: string[];
   screens?: { src: string; alt: string; caption: string }[];
   note: string;
+  /** The live site, where the public can visit it. */
+  link?: string;
 }
 
 export const CASE_STUDIES: CaseStudy[] = [
@@ -71,6 +73,28 @@ export const CASE_STUDIES: CaseStudy[] = [
     flow: ['Business registers', 'Trial starts', 'Branches and staff added', 'Products loaded', 'First sale'],
     technologies: ['C#', '.NET 8', 'Angular', 'TypeScript', 'SQL Server', 'Claude API', 'GitHub Actions', 'IIS'],
     note: 'Drawn from the ShopTK dashboard design, with made-up data.'
+  },
+  {
+    slug: 'zeebee',
+    title: 'Zeebee Foundation',
+    kind: 'Website for a Nigerian charity',
+    summary: 'The public website of a foundation that gives food relief, school support and maternal care in Lagos, Ogun and Oyo States.',
+    problem: 'A charity needs people to understand its work quickly, trust it, and know how to help. Zeebee needed one place to tell its story, show its programmes and hear from supporters.',
+    work: [
+      { title: 'One clear page', text: 'The story, programmes, team and ways to help sit on a single page, and the menu moves straight to each part.' },
+      { title: 'Ways to help', text: 'A Donate button stays in the menu and leads to the foundation’s PayPal details.' },
+      { title: 'Supporter sign-up', text: 'A form for updates and messages checks what people enter, then sends it on through Formspree.' },
+      { title: 'Works on phones', text: 'The layout and menu adjust to small screens.' }
+    ],
+    flowTitle: 'From visitor to supporter',
+    flow: ['Reads the story', 'Sees the programmes', 'Chooses how to help', 'Donates or signs up'],
+    technologies: ['Angular', 'TypeScript', 'SCSS', 'Angular Material', 'Formspree', 'Netlify'],
+    screens: [
+      { src: 'assets/images/projects/zeebee-get-involved.jpg', alt: 'Zeebee Foundation page with three ways to help: give, pray and stay connected', caption: 'Ways to get involved' },
+      { src: 'assets/images/projects/zeebee-contact.jpg', alt: 'Zeebee Foundation contact details and a form to sign up for updates', caption: 'Contact and sign-up form' }
+    ],
+    note: 'The live website, as visitors see it.',
+    link: 'https://zeebeefoundation.org/'
   }
 ];
 
@@ -113,9 +137,9 @@ export const MORE_PROJECTS: MoreProject[] = [
     technologies: ['.NET Framework', 'SQL', 'Stored Procedures']
   },
   {
-    title: 'NGO Websites',
-    description: 'Websites for two Nigerian foundations: Sonru-Isele and Zeebee.',
-    details: 'Public sites that explain each foundation’s work and let supporters get in touch.',
+    title: 'Sonru-Isele Charity Website',
+    description: 'A website for the Sonru-Isele charity foundation in Nigeria.',
+    details: 'It explains the organisation’s work and programmes, and how to get involved.',
     icon: 'volunteer_activism',
     technologies: ['Angular', 'TypeScript', 'SCSS']
   },
@@ -128,7 +152,7 @@ export const MORE_PROJECTS: MoreProject[] = [
   },
   {
     title: 'Data Visualizer',
-    description: 'Paste CSV, JSON or text and get a chart. It runs on this site.',
+    description: 'Upload Excel, CSV or JSON, or paste it in, and get charts. It runs on this site.',
     details: 'It reads the data in the browser, picks a chart, and answers simple questions about it.',
     icon: 'insights',
     technologies: ['Angular', 'TypeScript', 'Chart.js'],

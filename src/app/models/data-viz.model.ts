@@ -20,6 +20,8 @@ export interface ParsedDataset {
   columns: DetectedColumn[];
   rows: Record<string, any>[];
   rowCount: number;
+  /** Rows in the source. More than rowCount when the data was cut to a readable size. */
+  totalRows: number;
   createdAt: Date;
 }
 

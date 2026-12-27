@@ -4,7 +4,7 @@
   <main class="wrap">
     <header class="intro">
       <h1 class="title">Data visualizer</h1>
-      <p>Paste your data and get charts. It is read in your browser and never uploaded.</p>
+      <p>Choose a file or paste your data to get charts. It stays in your browser and is never sent anywhere.</p>
     </header>
 
     <div class="desk">
@@ -28,7 +28,7 @@
         <section class="facts" aria-label="About this data">
           <div>
             <h2>{{ dataset.name }}</h2>
-            <p class="mono">{{ summary.totalRows }} {{ summary.totalRows === 1 ? 'row' : 'rows' }}, {{ summary.totalColumns }} columns</p>
+            <p class="mono"><ng-container *ngIf="dataset.totalRows > dataset.rowCount">First {{ dataset.rowCount | number }} of </ng-container>{{ dataset.totalRows | number }} {{ dataset.totalRows === 1 ? 'row' : 'rows' }}, {{ summary.totalColumns }} columns</p>
           </div>
           <ul><li *ngFor="let fact of summary.insights">{{ fact }}</li></ul>
         </section>
@@ -63,7 +63,7 @@
         <div class="empty">
           <mat-icon>insert_chart_outlined</mat-icon>
           <h2>Your charts will show here</h2>
-          <p>Pick a sample, or paste your own data and select "Draw charts".</p>
+          <p>Choose a file, pick a sample, or paste your own data.</p>
         </div>
       </ng-template>
     </div>
