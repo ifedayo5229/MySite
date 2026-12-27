@@ -1,0 +1,60 @@
+@import '../../shared/terminal-theme/terminal-theme';
+
+.typing-container {
+  @include modern-card;
+  overflow: hidden;
+}
+
+.typing-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: $bg-surface;
+  border-bottom: 1px solid $border-color;
+}
+
+.dots {
+  display: flex;
+  gap: 5px;
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+
+    &.red { background: #ff5f56; }
+    &.yellow { background: #ffbd2e; }
+    &.green { background: #27c93f; }
+  }
+}
+
+.filename {
+  font-family: $font-main;
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.typing-body {
+  padding: 16px;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  color: $text-primary;
+  min-height: 150px;
+  white-space: pre-wrap;
+
+  ::ng-deep {
+    .kw { color: #c678dd; }
+    .fn { color: #61afef; }
+    .key { color: #e06c75; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .cmt { color: #5c6370; font-style: italic; }
+
+    .typed-cursor {
+      color: $accent-blue;
+      font-size: 16px;
+    }
+  }
+}

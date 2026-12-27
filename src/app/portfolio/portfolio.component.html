@@ -1,0 +1,139 @@
+<div class="site">
+  <app-site-header></app-site-header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="who">
+        <img src="assets/images/seun image.jpg" alt="Ifedayo Ademodi" width="168" height="168">
+        <h1><span class="mono">I'm</span> Ifedayo</h1>
+      </div>
+      <div class="pitch">
+        <p class="mono">A full stack software engineer building planning, HR, finance and shop systems with .NET and Angular.</p>
+        <div class="actions">
+          <a class="btn primary" routerLink="/" fragment="projects">See my work</a>
+          <a class="btn plain" href="assets/resume/Ifedayo-Ademodi's-cv.pdf" target="_blank" rel="noopener"><mat-icon>download</mat-icon>Download CV</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="wrap stack" aria-label="Main projects">
+      <article class="panel" *ngFor="let s of caseStudies">
+        <header>
+          <div>
+            <h2>{{ s.title }}</h2>
+            <p class="mono">{{ s.kind }}</p>
+          </div>
+          <div class="about-it">
+            <p>{{ s.summary }}</p>
+            <a class="go" [routerLink]="['/projects', s.slug]" [attr.aria-label]="'See how ' + s.title + ' works'">See how it works <mat-icon>arrow_forward</mat-icon></a>
+          </div>
+        </header>
+        <a class="screen" [routerLink]="['/projects', s.slug]" tabindex="-1" aria-hidden="true">
+          <app-product-mock [product]="s.slug"></app-product-mock>
+        </a>
+      </article>
+    </section>
+    <p class="wrap made-up mono">All names and figures in these screens are made up.</p>
+
+    <section class="wrap block">
+      <h2 class="title">What I build</h2>
+      <div class="bento">
+        <a class="cell erp" routerLink="/" fragment="more-projects">
+          <h3>ERP integrations</h3>
+          <p>Banks, payment providers and internal apps connected to the company ERP.</p>
+          <ol class="mono" aria-label="How a payment reaches the ERP">
+            <li>Bank payment arrives</li><li>Checked for duplicates</li><li>Posted to the ERP</li>
+          </ol>
+        </a>
+        <a class="cell flow" routerLink="/projects/iplan">
+          <mat-icon>fact_check</mat-icon>
+          <h3>Approval workflows</h3>
+          <p>Drafts, reviewers, sign-off and a full history, as in iPlan.</p>
+        </a>
+        <a class="cell pay" routerLink="/projects/shoptk">
+          <mat-icon>payments</mat-icon>
+          <h3>Payments and AI</h3>
+          <p>Online payments and a Claude assistant built into the product, as in ShopTK.</p>
+        </a>
+        <a class="cell many" routerLink="/projects/workhubhq">
+          <div>
+            <h3>Software for many companies</h3>
+            <p>One system, with separate data and roles for each business, as in WorkHubHQ.</p>
+          </div>
+          <img src="assets/images/projects/workhubhq-recruitment.png" alt="WorkHubHQ recruitment board" width="1800" height="1140" loading="lazy">
+        </a>
+      </div>
+    </section>
+
+    <section id="about" class="wrap block about">
+      <h2 class="title">From crop science to software</h2>
+      <div class="story">
+        <p>I studied Crop Protection and Plant Virology at the Federal University of Agriculture, Abeokuta. In 2020 I joined CodeNest Africa as a technology intern, started working in .NET Core, and stayed with software.</p>
+        <p>Today I build iPlan at Petrodecision, and develop and support business applications at HBM Nigeria Plc (formerly Lafarge Africa Plc).</p>
+      </div>
+      <dl class="skills">
+        <div *ngFor="let group of skills">
+          <dt>{{ group.name }}</dt>
+          <dd><span *ngFor="let item of group.items">{{ item }}</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="experience" class="wrap block">
+      <h2 class="title">Experience</h2>
+      <div class="jobs">
+        <details *ngFor="let job of experiences; let first = first" [open]="first">
+          <summary>
+            <span class="years mono">{{ job.period }}</span>
+            <span class="job"><b>{{ job.company }}</b><span>{{ job.position }}</span></span>
+            <mat-icon>add</mat-icon>
+          </summary>
+          <div class="job-body">
+            <p>{{ job.description }}</p>
+            <ul><li *ngFor="let h of job.highlights">{{ h }}</li></ul>
+          </div>
+        </details>
+      </div>
+      <app-github-heatmap></app-github-heatmap>
+    </section>
+
+    <section id="more-projects" class="wrap block">
+      <h2 class="title">More projects</h2>
+      <div class="more">
+        <article *ngFor="let p of projects">
+          <mat-icon>{{ p.icon }}</mat-icon>
+          <div>
+            <h3>{{ p.title }}</h3>
+            <p>{{ p.description }} {{ p.details }}</p>
+            <p class="tech mono">{{ p.technologies.join(', ') }}</p>
+            <a class="go" *ngIf="p.link" [routerLink]="p.link">Try it <mat-icon>arrow_forward</mat-icon></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="contact">
+      <div class="wrap">
+        <div>
+          <h2 class="title">Tell me what you need built</h2>
+          <address>
+            <a href="mailto:ademodiseun@gmail.com">ademodiseun@gmail.com</a>
+            <a href="tel:+2348148347968">(+234) 814 834 7968</a>
+            <a href="https://www.linkedin.com/in/oluwaseun-ifedayo-ademodi-6268a6146/" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://github.com/ifedayo5229?tab=repositories" target="_blank" rel="noopener">GitHub</a>
+          </address>
+        </div>
+        <form #contactForm="ngForm" (ngSubmit)="onSubmitContactForm(contactForm)">
+          <label>Your name <input name="name" ngModel required autocomplete="name"></label>
+          <label>Your email <input type="email" name="email" ngModel required email autocomplete="email"></label>
+          <label class="full">Subject <input name="subject" ngModel required></label>
+          <label class="full">Message <textarea rows="5" name="message" ngModel required></textarea></label>
+          <button class="btn primary" type="submit" [disabled]="!contactForm.valid || isSubmitting">{{ isSubmitting ? 'Sending...' : 'Send message' }}</button>
+          <p class="result" role="status">{{ formResult }}</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <app-site-footer></app-site-footer>
+</div>

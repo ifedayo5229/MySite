@@ -1,0 +1,107 @@
+// Sized in em from the width of the container, so each screen scales like a picture.
+:host { display: block; container-type: inline-size; }
+
+.frame {
+  --font: 'Inter', sans-serif;
+  font-size: 1.62cqw;
+  line-height: 1.35;
+  border-radius: 12px;
+  padding: 2.2em 2.2em 0;
+  overflow: hidden;
+
+  &.iplan { --font: 'Poppins', sans-serif; background: #d9e9fb; color: #3f4254; }
+  &.workhubhq { background: #d3e8dc; }
+  &.shoptk { --font: 'IBM Plex Sans', sans-serif; background: #eadfca; color: #1c1a16; }
+}
+.frame * { font-family: var(--font); }
+.frame code { font-family: 'IBM Plex Mono', monospace; }
+
+.screen { background: #fff; border-radius: 0.8em 0.8em 0 0; overflow: hidden; height: 36em; display: flex; flex-direction: column; }
+.shot { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+
+b { font-weight: 600; }
+i { font-style: normal; }
+small { font-size: 0.85em; }
+
+.bar { display: flex; align-items: center; gap: 1.6em; padding: 1em 1.5em; }
+.tab { font-size: 0.95em; }
+.btn { background: #3699ff; color: #fff; border-radius: 0.45em; padding: 0.6em 1.1em; font-weight: 600; white-space: nowrap; }
+
+// ---------- iPlan ----------
+.iplan {
+  .screen { background: #f3f6f9; }
+  .bar { background: #fff; border-bottom: 1px solid #ebedf3; color: #5e6278; }
+  .mark { background: #3699ff; color: #fff; font-weight: 600; border-radius: 0.45em; padding: 0.35em 0.5em; margin-right: -0.9em; }
+  .logo { font-weight: 600; font-size: 1.25em; color: #181c32; }
+  .tab.on { color: #1565c0; font-weight: 600; background: #e1f0ff; border-radius: 0.4em; padding: 0.45em 0.9em; }
+  .card { background: #fff; border: 1px solid #ebedf3; border-radius: 0.5em; }
+  small { color: #5e6278; }
+}
+.banner { display: flex; justify-content: space-between; align-items: center; margin: 1.2em 1.5em; padding: 0.9em 1.2em; border-radius: 0.6em; background: #f5faff; border: 1px solid #cfe6ff;
+  b, small { display: block; }
+}
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 20em 1fr; gap: 1.2em; padding: 0 1.5em 1.5em; }
+.card-head { display: block; padding: 0.9em 1.1em; border-bottom: 1px solid #ebedf3; color: #181c32; }
+.node { display: flex; justify-content: space-between; align-items: center; height: 2.55em; padding: 0 1em; border-left: 0.22em solid transparent; white-space: nowrap;
+  &.l1 { font-weight: 600; }
+  &.l2 { padding-left: 2em; font-weight: 500; }
+  &.l3 { padding-left: 3.2em; }
+  &.on { background: #eef6ff; border-left-color: #3699ff; color: #181c32; }
+  i { font-size: 0.8em; font-weight: 600; border-radius: 1em; padding: 0.15em 0.7em; }
+  .rollup { background: #eee5ff; color: #5b3fb5; }
+  .changed { background: #fff4de; color: #8a5300; }
+  .new { background: #c9f7f5; color: #0a6e68; }
+}
+.item { padding: 1.1em 1.4em; display: flex; flex-direction: column; }
+.item-title { font-size: 1.3em; color: #181c32; margin-bottom: 0.7em; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1em 1.4em;
+  small { display: block; }
+  .input { display: block; margin: 0.25em 0 0.15em; padding: 0.55em 0.8em; border: 1px solid #e4e6ef; border-radius: 0.4em; }
+  .changed .input { background: #fff8eb; border-color: #f6c66e; }
+  .was { color: #8a5300; }
+}
+.route { display: flex; margin-top: auto; padding-top: 1em; border-top: 1px solid #ebedf3;
+  span { flex: 1; font-size: 0.88em; text-align: center; color: #5e6278; }
+  i { display: grid; place-items: center; width: 2.1em; height: 2.1em; margin: 0 auto 0.35em; border-radius: 50%; background: #f3f6f9; font-weight: 600; }
+  .done i { background: #c9f7f5; color: #0a6e68; }
+  .current { color: #181c32; font-weight: 600; i { background: #3699ff; color: #fff; } }
+}
+
+// ---------- ShopTK ----------
+.shoptk {
+  .screen { background: #fbf9f6; }
+  .bar { background: #fff; border-bottom: 1px solid #e4dcce; color: #5c564c; }
+  .logo, .hello { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; color: #1c1a16; }
+  .logo { font-size: 1.35em; margin-right: 1em; }
+  .tab.on { color: #084f40; font-weight: 600; }
+  .card { background: #fff; border: 1px solid #e4dcce; border-radius: 0.9em; padding: 0.9em 1.2em; }
+}
+.trial { margin-left: auto; background: #e2eaee; color: #2c4a5c; border-radius: 2em; padding: 0.3em 0.9em; font-size: 0.85em; }
+.shop { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1em; padding: 1.1em 1.5em 1.5em; }
+.hello { font-size: 1.9em; line-height: 1.2; }
+.shoptk .attention { border: 0.16em solid #a35f05; padding-bottom: 0.3em; }
+.attention-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.6em;
+  b { font-size: 1.1em; }
+  i { background: #faf0dc; color: #8a5205; font-weight: 600; font-size: 0.88em; border-radius: 2em; padding: 0.25em 0.9em; }
+}
+.low { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e4dcce; padding: 0.45em 0; code { font-size: 0.88em; color: #5c564c; margin-left: 0.9em; } }
+.restock { border: 1px solid #1c1a16; border-radius: 0.6em; padding: 0.25em 1em; font-weight: 600; font-size: 0.92em; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1em;
+  small { display: block; color: #5c564c; }
+  code { font-size: 1.45em; font-weight: 600; }
+}
+.pair { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.5fr 1fr; gap: 1em; .card { display: flex; flex-direction: column; min-height: 0; } }
+.columns { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 0.6em; margin-top: 0.6em;
+  i { flex: 1; background: #86b4a9; border-radius: 0.25em 0.25em 0 0; }
+  .now { background: #084f40; }
+}
+.pay { flex: 1; display: flex; justify-content: space-between; align-items: center; code { font-weight: 600; } }
+
+// On a phone, show less and show it bigger.
+@container (max-width: 480px) {
+  .frame { font-size: 2.7cqw; padding: 1.4em 1.4em 0; }
+  .workspace { grid-template-columns: 1fr; }
+  .item, .banner .btn, .trial, .bar .tab:nth-child(n + 5) { display: none; }
+  .kpis { grid-template-columns: 1fr 1fr; .card:nth-child(n + 3) { display: none; } }
+  .shot { width: 150%; max-width: none; object-position: top left; }
+}

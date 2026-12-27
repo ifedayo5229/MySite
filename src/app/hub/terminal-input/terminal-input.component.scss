@@ -1,0 +1,85 @@
+@import '../../shared/terminal-theme/terminal-theme';
+
+.terminal-window {
+  background-color: rgba(0, 0, 0, 0.6);
+  @include terminal-border;
+  border-radius: 6px;
+  padding: 16px;
+  font-family: $terminal-font;
+  font-size: 14px;
+  max-height: 350px;
+  overflow-y: auto;
+  cursor: text;
+  backdrop-filter: blur(8px);
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba($terminal-green, 0.2);
+    border-radius: 3px;
+  }
+}
+
+.terminal-output {
+  .terminal-line {
+    line-height: 1.7;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+
+    &.line-input {
+      color: $terminal-text;
+    }
+
+    &.line-output {
+      color: $terminal-green;
+    }
+
+    &.line-error {
+      color: $terminal-red;
+    }
+
+    &.line-system {
+      color: $terminal-cyan;
+    }
+
+    &.line-ascii {
+      color: $terminal-green;
+      @include terminal-glow;
+    }
+  }
+}
+
+.terminal-input-line {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.prompt {
+  color: $terminal-cyan;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.terminal-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: $terminal-green;
+  font-family: $terminal-font;
+  font-size: 13px;
+  flex: 1;
+  caret-color: $terminal-green;
+  padding: 0;
+
+  &::placeholder {
+    color: rgba($terminal-green, 0.25);
+  }
+}

@@ -1,0 +1,53 @@
+<div class="site">
+<app-site-header></app-site-header>
+<main class="wrap" *ngIf="study as s">
+  <a class="go back" routerLink="/" fragment="projects"><mat-icon>arrow_back</mat-icon> All projects</a>
+
+  <header>
+    <p class="kind mono">{{ s.kind }}</p>
+    <h1 class="title">{{ s.title }}</h1>
+    <p class="lead">{{ s.summary }}</p>
+  </header>
+
+  <app-product-mock [product]="s.slug"></app-product-mock>
+  <p class="note">{{ s.note }}</p>
+
+  <section class="detail">
+    <h2>The problem</h2>
+    <p class="text">{{ s.problem }}</p>
+  </section>
+
+  <section class="detail">
+    <h2>What I worked on</h2>
+    <dl>
+      <div *ngFor="let w of s.work"><dt>{{ w.title }}</dt><dd>{{ w.text }}</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>{{ s.flowTitle }}</h2>
+    <ol class="flow"><li *ngFor="let f of s.flow">{{ f }}</li></ol>
+  </section>
+
+  <section *ngIf="s.screens">
+    <h2>Screens from the app</h2>
+    <div class="screens">
+      <figure *ngFor="let img of s.screens">
+        <a [href]="img.src" target="_blank" rel="noopener"><img [src]="img.src" [alt]="img.alt" width="1800" height="1140" loading="lazy"></a>
+        <figcaption>{{ img.caption }}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="detail">
+    <h2>Built with</h2>
+    <p class="tags"><span *ngFor="let t of s.technologies">{{ t }}</span></p>
+  </section>
+
+  <nav class="end" *ngIf="next">
+    <a class="btn primary" routerLink="/" fragment="contact">Contact me</a>
+    <a class="go" [routerLink]="['/projects', next.slug]">Next: {{ next.title }} <mat-icon>arrow_forward</mat-icon></a>
+  </nav>
+</main>
+<app-site-footer></app-site-footer>
+</div>

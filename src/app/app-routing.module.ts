@@ -5,38 +5,32 @@ import { ForgotPasswordComponent } from './authentication/forgot-password/forgot
 import { ResetPasswordComponent } from './authentication/reset-password/reset-password.component';
 import { AuthGuard } from './interceptors/auth.guard';
 import { AuthenticateComponent } from './authentication/authenticate/authenticate.component';
-import { DashboardComponent } from './dashboard/dashboard.component';
-import { CreateApplicationRequestComponent } from './pages/Applications/create-application-request/create-application-request.component';
-import { UserDashboardComponent } from './user-dashboard/user-dashboard.component';
-import { MyRequestsComponent } from './pages/Applications/my-requests/my-requests.component';
-import { ApplicationRequestDetailsforAdminComponent } from './pages/application-request-detailsfor-admin/application-request-details.component';
-import { RequestDetailsDialogComponent } from './pages/Applications/request-details-dialog/request-details-dialog.component';
 import { UserManagementComponent } from './pages/user-management/user-management.component';
-import { LiveApplicationsComponent } from './pages/Applications/live-applications/live-applications.component';
 import { LandingComponent } from './landing/landing.component';
+import { TechNewsComponent } from './pages/tech-news/tech-news.component';
+import { PortfolioComponent } from './portfolio/portfolio.component';
+import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
+import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
+import { StyleGuideComponent } from './style-guide/style-guide.component';
 
 
 const routes: Routes = [
-  { path: "", component: LandingComponent },
+  { path: "", pathMatch: "full", component: PortfolioComponent, title: "Ifedayo Ademodi - Software Engineer" },
+  { path: "portfolio", redirectTo: "", pathMatch: "full" },
+  { path: "projects/:slug", component: CaseStudyComponent },
+  { path: "data-viz", component: SmartVisualizerComponent, title: "Data Visualizer | Ifedayo Ademodi" },
+  { path: "style-guide", component: StyleGuideComponent },
+  { path: "old-landing", component: LandingComponent },
   { path: "login", component: AuthenticateComponent },
   { path: "forgotPassword", component: ForgotPasswordComponent },
   { path: "resetPassword", component: ResetPasswordComponent },
+  { path: "tech-news", component: TechNewsComponent, title: "Tech News | Ifedayo Ademodi" },
   {
     path: "home",
     component: LayoutComponent,
     canActivate: [AuthGuard],
     children: [
-      { path: "dashboard", component: DashboardComponent},
-      { path: "user-dashboard", component: UserDashboardComponent},
-      { path: "create-application-request", component: CreateApplicationRequestComponent},
-      { path: "my-requests", component: MyRequestsComponent},
-      {path: 'application-request-details', component: ApplicationRequestDetailsforAdminComponent},
-      { path: 'request-details-dialog', component: RequestDetailsDialogComponent },
-      { path: 'user-management', component: UserManagementComponent },
-      { path: 'live-applications', component: LiveApplicationsComponent }
-
-      
-
+      { path: 'user-management', component: UserManagementComponent }
     ]
   },
   { path: "**", redirectTo: "", pathMatch: "full" },
@@ -44,7 +38,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled', scrollOffset: [0, 72], onSameUrlNavigation: 'reload' })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

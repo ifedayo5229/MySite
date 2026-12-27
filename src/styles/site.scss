@@ -1,0 +1,53 @@
+// Public site: home, case studies, Data Viz and Tech News. Everything sits inside .site,
+// so the login and workspace pages keep their own look.
+// Corners: panels 20px, cards 14px, controls 10px.
+
+.site {
+  --bg: #f3f4f1; --card: #ffffff; --ink: #11150f; --muted: #545a51; --line: #d9dcd4;
+  --accent: #d63e14; --accent-text: #bf360e; --on-accent: #ffffff;
+  --deep: #0e130e; --deep-card: #1a211a; --deep-ink: #f1f3ee; --deep-muted: #a9b1a5; --deep-line: #333c32;
+  --display: 'Anton', 'Arial Narrow', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --body: 'IBM Plex Sans', sans-serif;
+
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 16px; line-height: 1.6;
+}
+body[data-theme='dark'] .site {
+  color-scheme: dark;
+  --bg: #0e130e; --card: #181d18; --ink: #f1f3ee; --muted: #a9b1a5; --line: #30382f;
+  --accent-text: #ff8157; --deep: #161c16; --deep-card: #20281f;
+}
+
+// Undo the app-wide element styles. :where keeps these weak, so component styles always win.
+.site :where(*:not(mat-icon):not(i)) { font-family: inherit; }
+.site :where(h1, h2, h3, h4, h5, h6) { color: inherit; font-weight: 400; }
+.site :where(p, li, dd) { color: inherit; font-size: inherit; line-height: inherit; }
+.site :where(button) { background: none; border: 0; color: inherit; font-size: inherit; cursor: pointer; }
+.site :where(a) { color: inherit; text-decoration: none; }
+.site :where(ul, ol) { list-style: none; padding: 0; }
+.site :where(a, button, input, textarea, summary):focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+
+.site .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 32px; }
+.site .title { font-family: var(--display); font-size: clamp(36px, 4.6vw, 60px); line-height: 1.08; text-transform: uppercase; text-wrap: balance; }
+.site .mono { font-family: var(--mono); }
+
+.site .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px;
+  border-radius: 10px; font-family: var(--mono); font-size: 15px; white-space: nowrap; transition: transform .15s, background-color .15s;
+  mat-icon { font-size: 19px; width: 19px; height: 19px; }
+  &:active { transform: scale(.98); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+.site .btn.primary { background: var(--accent); color: var(--on-accent); &:hover:not(:disabled) { background: #b8330d; } }
+.site .btn.plain { border: 1px solid currentColor; &:hover { background: var(--ink); color: var(--bg); } }
+
+.site .go {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 15px; color: var(--accent-text);
+  mat-icon { font-size: 18px; width: 18px; height: 18px; transition: transform .2s; }
+  &:hover { text-decoration: underline; text-underline-offset: 4px; mat-icon { transform: translateX(3px); } }
+}
+
+@media (max-width: 768px) { .site .wrap { padding-inline: 18px; } }
+@media (prefers-reduced-motion: reduce) { .site *, .site *::before, .site *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,142 @@
+// Modern SaaS Theme
+// All variables reference CSS custom properties for light/dark mode support
+
+// Font
+$font-main: 'Inter', sans-serif;
+
+// Colors (CSS var backed - actual values set in styles.scss)
+$bg-primary: var(--bg-primary);
+$bg-surface: var(--bg-surface);
+$bg-card: var(--bg-card);
+$text-primary: var(--text-primary);
+$text-secondary: var(--text-secondary);
+$accent-blue: var(--accent-blue);
+$accent-blue-hover: var(--accent-blue-hover);
+$accent-pink: var(--accent-pink);
+$accent-green: var(--accent-green);
+$accent-amber: var(--accent-amber);
+$border-color: var(--border-color);
+$shadow-sm: var(--shadow-sm);
+$shadow-md: var(--shadow-md);
+
+// Legacy aliases — so the 15 SCSS files that reference $terminal-* still compile
+// These map old names to new CSS vars
+$terminal-bg: var(--bg-primary);
+$terminal-bg-alt: var(--bg-surface);
+$terminal-bg-card: var(--bg-card);
+$terminal-green: var(--accent-green);
+$terminal-cyan: var(--accent-blue);
+$terminal-amber: var(--accent-amber);
+$terminal-red: var(--accent-pink);
+$terminal-text: var(--text-primary);
+$terminal-dim: var(--text-secondary);
+$terminal-border: var(--border-color);
+$terminal-font: 'Inter', sans-serif;
+$terminal-mauve: #a78bfa;
+$terminal-peach: #fb923c;
+$terminal-teal: #2dd4bf;
+$terminal-surface0: var(--bg-card);
+$terminal-surface1: var(--border-color);
+$terminal-surface2: var(--border-color);
+$terminal-overlay0: var(--text-secondary);
+$terminal-subtext: var(--text-secondary);
+
+// =====================
+// MIXINS
+// =====================
+
+// Page-level container
+@mixin page-container {
+  background-color: $bg-primary;
+  color: $text-primary;
+  font-family: $font-main;
+  min-height: 100vh;
+  position: relative;
+}
+
+// Legacy alias
+@mixin terminal-container {
+  @include page-container;
+}
+
+// Modern card
+@mixin modern-card {
+  background-color: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: $shadow-sm;
+  transition: all 0.2s ease;
+
+  &:hover {
+    box-shadow: $shadow-md;
+    transform: translateY(-2px);
+  }
+}
+
+// Legacy alias
+@mixin terminal-card {
+  @include modern-card;
+}
+
+// Modern button
+@mixin modern-button($color: $accent-blue) {
+  background: $color;
+  color: #ffffff;
+  border: none;
+  font-family: $font-main;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+
+  &:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+    box-shadow: $shadow-md;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+// Legacy alias
+@mixin terminal-button($color: $accent-blue) {
+  @include modern-button($color);
+}
+
+// Modern border
+@mixin modern-border {
+  border: 1px solid $border-color;
+}
+
+// Legacy alias
+@mixin terminal-border($color: $accent-blue) {
+  @include modern-border;
+}
+
+// Legacy no-ops (removed effects)
+@mixin terminal-glow($color: $accent-blue) {
+  color: $color;
+}
+
+@mixin terminal-box-glow($color: $accent-blue) {
+  box-shadow: $shadow-md;
+}
+
+@mixin scanline-effect { }
+@mixin blinking-cursor { }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes terminal-flicker {
+  0%, 100% { opacity: 1; }
+}

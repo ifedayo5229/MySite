@@ -1,0 +1,73 @@
+<div class="site">
+  <app-site-header></app-site-header>
+
+  <main class="wrap">
+    <header class="intro">
+      <h1 class="title">Data visualizer</h1>
+      <p>Paste your data and get charts. It is read in your browser and never uploaded.</p>
+    </header>
+
+    <div class="desk">
+      <aside>
+        <app-data-input (dataParsed)="onDataParsed($event)"></app-data-input>
+
+        <section class="add" *ngIf="dataset && suggestions.length">
+          <h2>Add a chart</h2>
+          <ul>
+            <li *ngFor="let s of suggestions">
+              <button (click)="addChart(s)" [disabled]="isShown(s)">
+                <mat-icon>{{ isShown(s) ? 'check' : s.icon }}</mat-icon>
+                <span>{{ s.title }}<small>{{ isShown(s) ? 'On the page' : s.description }}</small></span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </aside>
+
+      <div class="results" *ngIf="dataset && summary; else empty">
+        <section class="facts" aria-label="About this data">
+          <div>
+            <h2>{{ dataset.name }}</h2>
+            <p class="mono">{{ summary.totalRows }} {{ summary.totalRows === 1 ? 'row' : 'rows' }}, {{ summary.totalColumns }} columns</p>
+          </div>
+          <ul><li *ngFor="let fact of summary.insights">{{ fact }}</li></ul>
+        </section>
+
+        <app-nl-query [dataset]="dataset"></app-nl-query>
+
+        <div class="charts" *ngIf="charts.length; else noCharts">
+          <app-chart-display *ngFor="let chart of newestFirst; trackBy: trackChart" [chart]="chart"></app-chart-display>
+        </div>
+        <ng-template #noCharts>
+          <p class="hint" *ngIf="suggestions.length">No charts on the page. Pick one from "Add a chart", or ask a question.</p>
+          <p class="hint" *ngIf="!suggestions.length">This data has no number columns, so there is nothing to draw. Add a column with numbers and try again.</p>
+        </ng-template>
+
+        <details class="table">
+          <summary>See the figures as a table</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Data table">
+            <table>
+              <thead><tr><th *ngFor="let c of dataset.columns" scope="col" [class.num]="c.type === 'number'">{{ c.name }}</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let row of dataset.rows | slice:0:200">
+                  <td *ngFor="let c of dataset.columns" [class.num]="c.type === 'number'">{{ c.type === 'number' && row[c.name] !== null ? (row[c.name] | number) : row[c.name] }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cut" *ngIf="dataset.rowCount > 200">Showing the first 200 of {{ dataset.rowCount | number }} rows.</p>
+        </details>
+      </div>
+
+      <ng-template #empty>
+        <div class="empty">
+          <mat-icon>insert_chart_outlined</mat-icon>
+          <h2>Your charts will show here</h2>
+          <p>Pick a sample, or paste your own data and select "Draw charts".</p>
+        </div>
+      </ng-template>
+    </div>
+  </main>
+
+  <app-site-footer></app-site-footer>
+</div>

@@ -8,6 +8,8 @@
 
 /* Import custom theme if needed */
 @import '../src/custom-theme.scss';
+@import './styles/design-system.scss';
+@import './styles/site.scss';
 
 /* Reset and apply font */
 * {
@@ -40,7 +42,7 @@ html, body {
   flex: 1;                 /* take remaining space */
   background: #ffffff;     /* white background so form “pops” */
   overflow-y: auto;        /* scroll if content is tall */
-  padding: 2rem;           /* match your permit-container padding */
+  padding: 2rem;
   position: relative;      /* ensure it's on top of sidebar layer */
   z-index: 1;
 }
@@ -59,6 +61,21 @@ html, body {
   --secondary-color: #FFC107;
   --text-color: rgba(0, 0, 0, 0.8);
   --background-color: rgba(163, 233, 206, 0.1);
+
+  /* Modern theme variables - Light mode */
+  --bg-primary: #ffffff;
+  --bg-surface: #f8fafc;
+  --bg-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --accent-blue: #3b82f6;
+  --accent-blue-hover: #2563eb;
+  --accent-pink: #ec4899;
+  --accent-green: #22c55e;
+  --accent-amber: #f59e0b;
+  --border-color: #e2e8f0;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
 }
 
 /* Typography colors */
@@ -72,6 +89,23 @@ button {
   color: white;
   font-family: 'Montserrat', sans-serif;
 }
+
+/* Dark mode overrides */
+body[data-theme="dark"] {
+  --bg-primary: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-card: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent-blue: #60a5fa;
+  --accent-blue-hover: #3b82f6;
+  --border-color: #334155;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -98,17 +132,17 @@ button {
 
 body {
   font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-primary);
-  background-color: #f5f7fa;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text);
+  background-color: var(--color-surface);
 }
 
 .primary-color { color: var(--primary-color) !important; }
 .bg-primary { background-color: var(--primary-color) !important; }
 .btn-primary {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
+  background-color: var(--color-primary-600);
+  border-color: var(--color-primary-600);
   color: white;
   padding: 12px 24px;
   border-radius: 6px;
@@ -127,7 +161,7 @@ body {
 .btn-secondary {
   background-color: white;
   border: 1px solid var(--border-color);
-  color: var(--text-primary);
+  color: var(--color-text);
   padding: 12px 24px;
   border-radius: 6px;
   font-weight: 500;
@@ -141,10 +175,10 @@ body {
 }
 
 .card {
-  background: white;
+  background: var(--color-card);
   border-radius: 8px;
   box-shadow: var(--shadow);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   transition: all 0.3s ease;
 }
 

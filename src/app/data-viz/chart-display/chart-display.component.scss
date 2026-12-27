@@ -1,0 +1,5 @@
+:host { display: block; min-width: 0; padding: 20px 24px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+header { display: flex; align-items: center; margin-bottom: 12px; }
+h3 { flex: 1; font-size: 18px; font-weight: 600; line-height: 1.35; }
+button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--muted); &:hover { background: var(--bg); color: var(--ink); } &:last-child { margin-right: -10px; } }
+.plot { position: relative; height: 300px; }

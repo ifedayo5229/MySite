@@ -1,0 +1,32 @@
+<section class="ds-container">
+  <h1>Design System</h1>
+
+  <h2>Buttons</h2>
+  <div class="ds-grid-3">
+    <app-ui-button>Primary</app-ui-button>
+    <app-ui-button variant="secondary">Secondary</app-ui-button>
+    <app-ui-button variant="ghost">Ghost</app-ui-button>
+    <app-ui-button variant="success">Success</app-ui-button>
+    <app-ui-button variant="warning">Warning</app-ui-button>
+    <app-ui-button variant="danger">Danger</app-ui-button>
+  </div>
+
+  <h2>Tags</h2>
+  <div class="ds-grid-3">
+    <app-ui-tag color="primary">Angular</app-ui-tag>
+    <app-ui-tag color="success">Passed</app-ui-tag>
+    <app-ui-tag color="warning">Pending</app-ui-tag>
+  </div>
+
+  <h2>Cards</h2>
+  <div class="ds-grid-2">
+    <app-ui-card>
+      <div card-header>Default Card</div>
+      <p>Body content</p>
+    </app-ui-card>
+    <app-ui-card [clickable]="true">
+      <div card-header>Clickable Card</div>
+      <p>Hover to see elevation</p>
+    </app-ui-card>
+  </div>
+</section>

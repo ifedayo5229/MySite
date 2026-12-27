@@ -1,0 +1,43 @@
+<div class="site">
+  <app-site-header></app-site-header>
+
+  <main class="wrap">
+    <h1 class="title">Tech news</h1>
+
+    <div class="tools">
+      <div class="tabs" role="group" aria-label="News source">
+        <button (click)="onTabChanged(0)" [attr.aria-pressed]="selectedTabIndex === 0">Hacker News</button>
+        <button (click)="onTabChanged(1)" [attr.aria-pressed]="selectedTabIndex === 1">Dev.to</button>
+      </div>
+      <p class="mono" *ngIf="currentState.lastFetched as at">Updated {{ getTimeAgo(at) }}</p>
+      <button class="btn plain" (click)="refreshCurrentTab()" [disabled]="currentState.state === 'loading'"><mat-icon>refresh</mat-icon>Refresh</button>
+    </div>
+
+    <ng-container *ngIf="currentState as s">
+      <div class="message" *ngIf="s.state === 'error' || (s.state === 'loaded' && !s.articles.length)" role="alert">
+        <h2>The news did not load</h2>
+        <p>Check your connection, then select Refresh.</p>
+      </div>
+
+      <div class="list" *ngIf="s.state === 'loading' && !s.articles.length" role="status" aria-label="Loading stories">
+        <div class="ghost" *ngFor="let _ of [1, 2, 3, 4, 5, 6]"></div>
+      </div>
+
+      <div class="list" *ngIf="s.articles.length">
+        <a *ngFor="let a of s.articles" [href]="a.url" target="_blank" rel="noopener noreferrer">
+          <h2>{{ a.title }}</h2>
+          <p *ngIf="a.description">{{ a.description }}</p>
+          <p class="meta mono">
+            <span>{{ a.author }}</span>
+            <span>{{ getTimeAgo(a.publishedAt) }}</span>
+            <span *ngIf="a.score">{{ a.score }} {{ selectedTabIndex === 0 ? 'points' : 'likes' }}</span>
+            <span *ngIf="a.commentsCount !== undefined">{{ a.commentsCount }} {{ a.commentsCount === 1 ? 'comment' : 'comments' }}</span>
+            <span *ngIf="a.readingTime">{{ a.readingTime }} min read</span>
+          </p>
+        </a>
+      </div>
+    </ng-container>
+  </main>
+
+  <app-site-footer></app-site-footer>
+</div>

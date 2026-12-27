@@ -1,0 +1,70 @@
+@import '../../shared/terminal-theme/terminal-theme';
+
+.boot-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: $terminal-bg;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s ease;
+
+  &.fade-out {
+    opacity: 0;
+  }
+}
+
+.boot-content {
+  font-family: $terminal-font;
+  color: $terminal-green;
+  font-size: 13px;
+  line-height: 1.8;
+  max-width: 700px;
+  padding: 40px;
+}
+
+.boot-line {
+  opacity: 0;
+  animation: fadeInLine 0.15s ease forwards;
+  white-space: nowrap;
+
+  &.success {
+    color: $terminal-green;
+  }
+
+  &.info {
+    color: $terminal-cyan;
+  }
+
+  &.loading {
+    color: $terminal-dim;
+  }
+}
+
+.cursor {
+  display: inline-block;
+  color: $terminal-green;
+  animation: blink 1s step-end infinite;
+  font-size: 16px;
+  margin-top: 4px;
+}
+
+@keyframes fadeInLine {
+  from {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}

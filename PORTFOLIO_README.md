@@ -46,7 +46,7 @@ ng serve
 Three-part story format:
 1. **From Agriculture to Software** - My unique background and career transition
 2. **Learning & Growth** - Training at CodeNest Africa and progressive roles
-3. **Lafarge Africa Experience** - Current role and responsibilities
+3. **Petrodecision and HBM Nigeria** - Current role and responsibilities
 
 ### Skills & Tech Stack
 Organized by categories:
@@ -59,7 +59,8 @@ Plus core competencies in SDLC, API design, OOP, and system architecture.
 
 ### Professional Experience
 Timeline view featuring:
-- **Lafarge Africa Plc** (2024-Present) - Application Developer & Support
+- **Petrodecision** (2026-Present) - Software Engineer, iPlan
+- **HBM Nigeria Plc (formerly Lafarge Africa Plc)** (2024-Present) - Application Developer & Support
 - **Strategic Data for Software Development** (2022-2024) - Software Developer
 - **Infosight Limited** (2022) - Software Developer
 - **Software Business Solutions Consulting** (2021) - Software Developer (Intern)
@@ -69,7 +70,8 @@ Showcase of key projects:
 - Maritime Access Management System (MAMS)
 - Prime Core Banking Application
 - E-Commerce Platform
-- Lafarge Internal Applications
+- iPlan, WorkHubHQ and ShopTK (case studies)
+- HBM Nigeria finance and inventory applications
 
 ### Contact
 Direct contact information:

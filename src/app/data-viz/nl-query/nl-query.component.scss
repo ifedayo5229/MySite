@@ -1,0 +1,8 @@
+:host { display: block; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+label { display: block; font-size: 20px; font-weight: 600; line-height: 1.3; margin-bottom: 12px; }
+.ask { display: flex; gap: 10px; }
+input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid #7d857a; border-radius: 10px; &::placeholder { color: var(--muted); } }
+.quick { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px;
+  button { min-height: 36px; font-family: var(--mono); font-size: 14px; color: var(--accent-text); &:hover { text-decoration: underline; text-underline-offset: 4px; } } }
+.answer:not(:empty) { font-size: 18px; }
+.asked { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 14px; color: var(--muted); }

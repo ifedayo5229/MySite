@@ -1,0 +1,13 @@
+:host { display: block; }
+h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px;
+  button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-family: var(--mono); font-size: 14px;
+    &:hover { border-color: var(--ink); }
+    &[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); } } }
+label { display: block; font-size: 15px; margin-bottom: 6px; }
+textarea { width: 100%; padding: 12px 14px; font-family: var(--mono); font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--bg);
+  border: 1px solid #7d857a; border-radius: 10px; resize: vertical; white-space: pre; overflow: auto;
+  &::placeholder { color: var(--muted); }
+  &[aria-invalid='true'] { border-color: var(--accent-text); } }
+.error { color: var(--accent-text); font-size: 15px; &:not(:empty) { margin-top: 6px; } }
+.actions { display: flex; gap: 10px; margin-top: 12px; .primary { flex: 1; } }

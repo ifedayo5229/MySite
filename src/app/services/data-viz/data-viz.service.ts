@@ -1,0 +1,599 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import {
+  ParsedDataset, DetectedColumn, ColumnType, DataFormat,
+  ChartSuggestion, GeneratedChart, ChartType, DataSummary, NlQueryResult
+} from '../../models/data-viz.model';
+
+/** One colour per series, in a fixed order. A chart never shows more series than there are colours. */
+export const SERIES_COLORS = {
+  light: ['#d63e14', '#2a78d6', '#eda100', '#4a3aa7', '#1baf7a'],
+  dark: ['#e8562c', '#3987e5', '#c98500', '#9085e9', '#199e70']
+};
+
+@Injectable({ providedIn: 'root' })
+export class DataVizService {
+
+  private dataset$ = new BehaviorSubject<ParsedDataset | null>(null);
+  private charts$ = new BehaviorSubject<GeneratedChart[]>([]);
+  private queries$ = new BehaviorSubject<NlQueryResult[]>([]);
+
+  readonly dataset = this.dataset$.asObservable();
+  readonly charts = this.charts$.asObservable();
+  readonly queries = this.queries$.asObservable();
+
+  // ── Palette ───────────────────────────────────────────────
+
+  // Checked for colour-blind readers in this order. chart-display swaps in the dark set.
+  private readonly COLORS = SERIES_COLORS.light;
+
+  // ── Parse Raw Data ────────────────────────────────────────
+
+  parseRawData(rawText: string, name: string = 'Dataset'): ParsedDataset {
+    const format = this.detectFormat(rawText.trim());
+    let rows: Record<string, any>[] = [];
+    let columns: DetectedColumn[] = [];
+
+    switch (format) {
+      case 'json':
+        rows = this.parseJson(rawText);
+        break;
+      case 'csv':
+        rows = this.parseCsv(rawText, ',');
+        break;
+      case 'tsv':
+        rows = this.parseCsv(rawText, '\t');
+        break;
+      default:
+        rows = this.parseAutoDetect(rawText);
+    }
+
+    if (rows.length > 0) {
+      columns = this.detectColumns(rows);
+      rows = this.coerceTypes(rows, columns);
+    }
+
+    const dataset: ParsedDataset = {
+      id: this.genId(),
+      name,
+      format,
+      rawText,
+      columns,
+      rows,
+      rowCount: rows.length,
+      createdAt: new Date()
+    };
+
+    this.dataset$.next(dataset);
+    this.charts$.next([]);
+    this.queries$.next([]);
+    return dataset;
+  }
+
+  // ── Format Detection ──────────────────────────────────────
+
+  private detectFormat(text: string): DataFormat {
+    const trimmed = text.trim();
+    // JSON array or object
+    if ((trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+        (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
+      try { JSON.parse(trimmed); return 'json'; } catch {}
+    }
+    // TSV
+    const firstLine = trimmed.split('\n')[0];
+    if (firstLine.includes('\t') && !firstLine.includes(',')) return 'tsv';
+    // CSV
+    if (firstLine.includes(',')) return 'csv';
+    return 'unknown';
+  }
+
+  // ── Parsers ───────────────────────────────────────────────
+
+  private parseJson(text: string): Record<string, any>[] {
+    try {
+      const parsed = JSON.parse(text.trim());
+      if (Array.isArray(parsed)) return parsed;
+      if (typeof parsed === 'object') {
+        // Handle {key: [...]} format
+        const keys = Object.keys(parsed);
+        const arrayKey = keys.find(k => Array.isArray(parsed[k]));
+        if (arrayKey) return parsed[arrayKey];
+        return [parsed];
+      }
+      return [];
+    } catch { return []; }
+  }
+
+  private parseCsv(text: string, delimiter: string): Record<string, any>[] {
+    const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^"|"$/g, ''));
+    return lines.slice(1).map(line => {
+      const values = this.splitCsvLine(line, delimiter);
+      const row: Record<string, any> = {};
+      headers.forEach((h, i) => row[h] = values[i]?.trim().replace(/^"|"$/g, '') ?? '');
+      return row;
+    });
+  }
+
+  private splitCsvLine(line: string, delimiter: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (const char of line) {
+      if (char === '"') { inQuotes = !inQuotes; continue; }
+      if (char === delimiter && !inQuotes) { result.push(current); current = ''; continue; }
+      current += char;
+    }
+    result.push(current);
+    return result;
+  }
+
+  private parseAutoDetect(text: string): Record<string, any>[] {
+    // Try pipe-delimited, semicolon, or space-separated
+    const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length < 2) return [];
+
+    for (const delim of ['|', ';', '  ']) {
+      if (lines[0].includes(delim)) {
+        return this.parseCsv(text, delim.trim() || '  ');
+      }
+    }
+    // Last resort: whitespace separated
+    const headers = lines[0].split(/\s{2,}/).map(h => h.trim());
+    if (headers.length >= 2) {
+      return lines.slice(1).map(line => {
+        const values = line.split(/\s{2,}/).map(v => v.trim());
+        const row: Record<string, any> = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? '');
+        return row;
+      });
+    }
+    return [];
+  }
+
+  // ── Column Detection ──────────────────────────────────────
+
+  private detectColumns(rows: Record<string, any>[]): DetectedColumn[] {
+    if (rows.length === 0) return [];
+    const keys = Object.keys(rows[0]);
+    return keys.map(name => {
+      const values = rows.map(r => r[name]);
+      const nonNull = values.filter(v => v !== '' && v !== null && v !== undefined);
+      const type = this.inferColumnType(nonNull);
+      return {
+        name,
+        type,
+        sampleValues: nonNull.slice(0, 5),
+        uniqueCount: new Set(nonNull).size,
+        nullCount: values.length - nonNull.length
+      };
+    });
+  }
+
+  private inferColumnType(values: any[]): ColumnType {
+    if (values.length === 0) return 'string';
+    const numCount = values.filter(v => !isNaN(Number(v)) && v !== '').length;
+    if (numCount / values.length > 0.8) return 'number';
+    const dateCount = values.filter(v => !isNaN(Date.parse(String(v))) && String(v).length > 4).length;
+    if (dateCount / values.length > 0.8) return 'date';
+    const boolCount = values.filter(v => ['true', 'false', '0', '1', 'yes', 'no'].includes(String(v).toLowerCase())).length;
+    if (boolCount / values.length > 0.8) return 'boolean';
+    return 'string';
+  }
+
+  private coerceTypes(rows: Record<string, any>[], columns: DetectedColumn[]): Record<string, any>[] {
+    return rows.map(row => {
+      const coerced: Record<string, any> = {};
+      columns.forEach(col => {
+        const val = row[col.name];
+        if (col.type === 'number') coerced[col.name] = val === '' ? null : Number(val);
+        else coerced[col.name] = val;
+      });
+      return coerced;
+    });
+  }
+
+  // ── Chart Suggestions ─────────────────────────────────────
+
+  suggestCharts(dataset: ParsedDataset): ChartSuggestion[] {
+    const suggestions: ChartSuggestion[] = [];
+    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const label = this.labelColumn(dataset);
+    if (numCols.length === 0) return suggestions;
+    const first = numCols[0];
+    const together = this.sameScale(dataset, numCols);
+
+    if (label && this.isTime(dataset, label)) {
+      suggestions.push({
+        type: 'line', title: together.length > 1 ? `${this.list(together)} over time` : `${first} over time`,
+        description: `How it changes by ${label}`,
+        xAxis: label, yAxis: together.join(','), confidence: 0.97, icon: 'show_chart'
+      });
+    }
+    if (label) {
+      numCols.slice(0, 6).forEach((col, i) => suggestions.push({
+        type: 'bar', title: `${col} by ${label}`, description: `Compare each ${label}`,
+        xAxis: label, yAxis: col, confidence: 0.95 - i * 0.05, icon: 'bar_chart'
+      }));
+      if (together.length > 1) {
+        suggestions.push({
+          type: 'bar', title: `${this.list(together)} by ${label}`, description: 'Side by side, on the same scale',
+          xAxis: label, yAxis: together.join(','), confidence: 0.6, icon: 'stacked_bar_chart'
+        });
+      }
+      if (dataset.rowCount <= 6 && dataset.rows.every(r => r[first] >= 0)) {
+        suggestions.push({
+          type: 'doughnut', title: `Share of ${first}`, description: `Each ${label} as part of the total`,
+          xAxis: label, yAxis: first, confidence: 0.55, icon: 'donut_large'
+        });
+      }
+    }
+    if (numCols.length >= 2) {
+      suggestions.push({
+        type: 'scatter', title: `${first} and ${numCols[1]}`, description: 'See if they move together',
+        xAxis: first, yAxis: numCols[1], confidence: 0.5, icon: 'scatter_plot'
+      });
+    }
+    return suggestions.sort((a, b) => b.confidence - a.confidence);
+  }
+
+  /** The column that names each row: a date or text column, or the first column. */
+  private labelColumn(dataset: ParsedDataset): string {
+    const col = dataset.columns.find(c => c.type === 'date') || dataset.columns.find(c => c.type === 'string');
+    return (col || dataset.columns[0]).name;
+  }
+
+  /** Only data in time order can have a trend. Cities or products cannot. */
+  private isTime(dataset: ParsedDataset, column: string): boolean {
+    const col = dataset.columns.find(c => c.name === column);
+    if (!col) return false;
+    return col.type === 'date' || /\b(date|day|week|month|quarter|year)\b/i.test(column)
+      || col.sampleValues.every(v => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(String(v)));
+  }
+
+  /** Columns that can share an axis with the first one, so small values are not flattened by large ones. */
+  private sameScale(dataset: ParsedDataset, columns: string[]): string[] {
+    const peak = (c: string) => dataset.rows.reduce((m, r) => Math.max(m, Math.abs(r[c] || 0)), 0);
+    const first = peak(columns[0]);
+    return columns.filter(c => peak(c) >= first / 8 && peak(c) <= first * 8).slice(0, this.COLORS.length);
+  }
+
+  private list(names: string[]): string {
+    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  }
+
+  // ── Generate Chart Config ─────────────────────────────────
+
+  generateChart(dataset: ParsedDataset, suggestion: ChartSuggestion): GeneratedChart {
+    const { type, xAxis, yAxis, title } = suggestion;
+    const labels = dataset.rows.map(r => String(r[xAxis!]));
+    const yColumns = yAxis!.split(',').map(c => c.trim());
+
+    let config: any;
+
+    switch (type) {
+      case 'bar':
+      case 'line':
+        config = this.buildAxisChart(type, labels, dataset.rows, yColumns);
+        break;
+      case 'pie':
+      case 'doughnut':
+      case 'polarArea':
+        config = this.buildCircularChart(type, labels, dataset.rows, yColumns[0]);
+        break;
+      case 'radar':
+        config = this.buildRadarChart(labels, dataset.rows, yColumns);
+        break;
+      case 'scatter':
+        config = this.buildScatterChart(dataset.rows, xAxis!, yColumns[0]);
+        break;
+      default:
+        config = this.buildAxisChart('bar', labels, dataset.rows, yColumns);
+    }
+
+    const chart: GeneratedChart = {
+      id: this.genId(),
+      type, title,
+      config, xAxis, yAxis,
+      createdAt: new Date()
+    };
+
+    // Asking for a chart that is already there moves it to the top instead of drawing it twice.
+    this.charts$.next([...this.charts$.value.filter(c => c.type !== type || c.title !== title), chart]);
+    return chart;
+  }
+
+  private buildAxisChart(type: ChartType, labels: string[], rows: Record<string, any>[], yColumns: string[]): any {
+    const datasets = yColumns.slice(0, this.COLORS.length).map((col, i) => ({
+      label: col,
+      data: rows.map(r => r[col]),
+      backgroundColor: this.COLORS[i],
+      borderColor: this.COLORS[i],
+      ...(type === 'line'
+        ? { borderWidth: 2, fill: false, tension: 0, pointRadius: rows.length > 40 ? 0 : 4, pointHoverRadius: 6 }
+        : { borderWidth: 0, borderRadius: 4, maxBarThickness: 40, categoryPercentage: 0.75, barPercentage: 0.9 })
+    }));
+    return {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: this.legend(datasets.length > 1), tooltip: this.tooltip() },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: this.font } },
+          y: { grid: {}, border: { display: false }, ticks: { font: this.font, maxTicksLimit: 6 }, beginAtZero: true }
+        }
+      }
+    };
+  }
+
+  /** Four slices at most, and the rest together as Other. */
+  private buildCircularChart(type: ChartType, labels: string[], rows: Record<string, any>[], yCol: string): any {
+    let slices = rows.map((r, i) => ({ label: labels[i], value: Number(r[yCol]) || 0 })).sort((a, b) => b.value - a.value);
+    if (slices.length > this.COLORS.length) {
+      const rest = slices.slice(this.COLORS.length - 1);
+      slices = [...slices.slice(0, this.COLORS.length - 1), { label: 'Other', value: rest.reduce((t, s) => t + s.value, 0) }];
+    }
+    return {
+      type,
+      data: {
+        labels: slices.map(s => s.label),
+        datasets: [{ label: yCol, data: slices.map(s => s.value), backgroundColor: slices.map((_, i) => this.COLORS[i]), borderWidth: 2 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { ...this.legend(true), position: 'right' }, tooltip: this.tooltip() }
+      }
+    };
+  }
+
+  private buildRadarChart(labels: string[], rows: Record<string, any>[], yColumns: string[]): any {
+    return {
+      type: 'radar',
+      data: {
+        labels: yColumns,
+        datasets: rows.slice(0, this.COLORS.length).map((row, i) => ({
+          label: labels[i], data: yColumns.map(c => row[c]),
+          borderColor: this.COLORS[i], backgroundColor: 'transparent', pointBackgroundColor: this.COLORS[i], borderWidth: 2, pointRadius: 4
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: this.legend(true), tooltip: this.tooltip() },
+        scales: { r: { grid: {}, ticks: { display: false }, pointLabels: { font: this.font } } }
+      }
+    };
+  }
+
+  private buildScatterChart(rows: Record<string, any>[], xCol: string, yCol: string): any {
+    const axis = (text: string) => ({ title: { display: true, text, font: this.font }, grid: {}, border: { display: false }, ticks: { font: this.font, maxTicksLimit: 6 } });
+    return {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          label: `${xCol}, ${yCol}`, data: rows.map(r => ({ x: r[xCol], y: r[yCol] })),
+          backgroundColor: this.COLORS[0], borderColor: this.COLORS[0], pointRadius: 5, pointHoverRadius: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: this.legend(false), tooltip: this.tooltip() },
+        scales: { x: axis(xCol), y: axis(yCol) }
+      }
+    };
+  }
+
+  private readonly font = { family: 'IBM Plex Sans', size: 13 };
+
+  private legend(display: boolean): any {
+    return { display, position: 'top', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', boxHeight: 7, padding: 16, font: this.font } };
+  }
+
+  private tooltip(): any {
+    return { backgroundColor: '#11150f', titleFont: this.font, bodyFont: this.font, padding: 12, cornerRadius: 10, boxPadding: 4, usePointStyle: true };
+  }
+
+  // ── Data Summary ──────────────────────────────────────────
+
+  generateSummary(dataset: ParsedDataset): DataSummary {
+    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const catCols = dataset.columns.filter(c => c.type === 'string').map(c => c.name);
+    const datCols = dataset.columns.filter(c => c.type === 'date').map(c => c.name);
+    const insights: string[] = [];
+
+    // Numeric insights
+    for (const col of numCols.slice(0, 3)) {
+      const values = dataset.rows.map(r => r[col]).filter(v => v !== null && v !== undefined);
+      if (values.length === 0) continue;
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const avg = values.reduce((a: number, b: number) => a + b, 0) / values.length;
+      insights.push(`${col} runs from ${this.formatNum(min)} to ${this.formatNum(max)}, with an average of ${this.formatNum(avg)}.`);
+    }
+
+    // Change over time
+    if (numCols.length >= 1 && dataset.rowCount >= 3 && this.isTime(dataset, this.labelColumn(dataset))) {
+      const firstNumCol = numCols[0];
+      const values = dataset.rows.map(r => r[firstNumCol]).filter(v => v != null);
+      if (values.length >= 3) {
+        const firstThird = values.slice(0, Math.ceil(values.length / 3));
+        const lastThird = values.slice(-Math.ceil(values.length / 3));
+        const avgFirst = firstThird.reduce((a: number, b: number) => a + b, 0) / firstThird.length;
+        const avgLast = lastThird.reduce((a: number, b: number) => a + b, 0) / lastThird.length;
+        const pctChange = ((avgLast - avgFirst) / avgFirst * 100).toFixed(1);
+        if (Math.abs(Number(pctChange)) > 5) {
+          insights.push(`${firstNumCol} ${Number(pctChange) > 0 ? 'rose' : 'fell'} ${Math.abs(Number(pctChange))}% between the first third of the data and the last.`);
+        }
+      }
+    }
+
+    return { totalRows: dataset.rowCount, totalColumns: dataset.columns.length, numericColumns: numCols, categoricalColumns: catCols, dateColumns: datCols, insights };
+  }
+
+  // ── Natural Language Query ────────────────────────────────
+
+  processNlQuery(query: string, dataset: ParsedDataset): NlQueryResult {
+    const q = query.toLowerCase().trim();
+    const numCols = dataset.columns.filter(c => c.type === 'number').map(c => c.name);
+    const catCols = dataset.columns.filter(c => c.type === 'string').map(c => c.name);
+    let interpretation = '';
+    let chart: GeneratedChart | undefined;
+    let summary = '';
+
+    // Pattern: "show me the trend" / "trend of X"
+    if (q.includes('trend') || q.includes('over time') || q.includes('progression')) {
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      const xCol = this.labelColumn(dataset);
+      if (col) {
+        const timed = this.isTime(dataset, xCol);
+        interpretation = timed ? `Here is ${col} by ${xCol}.` : `${xCol} is not a date, so there is no trend to show. Here is ${col} for each ${xCol} instead.`;
+        const suggestion: ChartSuggestion = { type: timed ? 'line' : 'bar', title: timed ? `${col} over time` : `${col} by ${xCol}`, description: '', xAxis: xCol, yAxis: col, confidence: 1, icon: 'show_chart' };
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
+    // Pattern: "compare X vs Y" / "compare"
+    else if (q.includes('compare') || q.includes('vs') || q.includes('versus')) {
+      const mentioned = this.findAllMentionedColumns(q, numCols);
+      const cols = mentioned.length >= 2 ? mentioned.slice(0, 2) : this.sameScale(dataset, numCols).slice(0, 2);
+      const xCol = this.labelColumn(dataset);
+      if (cols.length >= 2) {
+        interpretation = `Here are ${cols[0]} and ${cols[1]} side by side.`;
+        const suggestion: ChartSuggestion = { type: 'bar', title: `${cols[0]} and ${cols[1]}`, description: '', xAxis: xCol, yAxis: cols.join(','), confidence: 1, icon: 'bar_chart' };
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
+    // Pattern: "distribution" / "breakdown" / "proportion"
+    else if (q.includes('distribution') || q.includes('breakdown') || q.includes('proportion') || q.includes('share')) {
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      const xCol = this.labelColumn(dataset);
+      if (col) {
+        interpretation = `Here is each share of ${col}.`;
+        const suggestion: ChartSuggestion = { type: 'doughnut', title: `Share of ${col}`, description: '', xAxis: xCol, yAxis: col, confidence: 1, icon: 'donut_large' };
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
+    // Pattern: "highest" / "top" / "maximum" / "best"
+    else if (q.includes('highest') || q.includes('top') || q.includes('max') || q.includes('best') || q.includes('largest') || q.includes('most')) {
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      if (col) {
+        const sorted = [...dataset.rows].sort((a, b) => (b[col] || 0) - (a[col] || 0));
+        const top = sorted[0];
+        const label = catCols[0] ? top[catCols[0]] : 'Row 1';
+        interpretation = '';
+        summary = `The highest ${col} is **${this.formatNum(top[col])}** (${label}).`;
+        const xCol = this.labelColumn(dataset);
+        const suggestion: ChartSuggestion = { type: 'bar', title: `${col}, highest first`, description: '', xAxis: xCol, yAxis: col, confidence: 1, icon: 'bar_chart' };
+        chart = this.generateChart({ ...dataset, rows: sorted }, suggestion);
+      }
+    }
+    // Pattern: "lowest" / "minimum" / "worst" / "smallest"
+    else if (q.includes('lowest') || q.includes('min') || q.includes('worst') || q.includes('smallest') || q.includes('least')) {
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      if (col) {
+        const sorted = [...dataset.rows].sort((a, b) => (a[col] || 0) - (b[col] || 0));
+        const low = sorted[0];
+        const label = catCols[0] ? low[catCols[0]] : 'Row 1';
+        interpretation = '';
+        summary = `The lowest ${col} is **${this.formatNum(low[col])}** (${label}).`;
+      }
+    }
+    // Pattern: "average" / "mean" / "total" / "sum"
+    else if (q.includes('average') || q.includes('mean') || q.includes('total') || q.includes('sum')) {
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      if (col) {
+        const values = dataset.rows.map(r => r[col]).filter(v => v != null);
+        const total = values.reduce((a: number, b: number) => a + b, 0);
+        const avg = total / values.length;
+        if (q.includes('total') || q.includes('sum')) {
+          interpretation = '';
+          summary = `Total ${col}: **${this.formatNum(total)}** across ${values.length} rows.`;
+        } else {
+          interpretation = '';
+          summary = `Average ${col}: **${this.formatNum(avg)}** (from ${values.length} values).`;
+        }
+      }
+    }
+    // Pattern: "correlation" / "relationship"
+    else if (q.includes('correlation') || q.includes('relationship') || q.includes('scatter')) {
+      if (numCols.length >= 2) {
+        const mentioned = this.findAllMentionedColumns(q, numCols);
+        const cols = mentioned.length >= 2 ? mentioned : numCols.slice(0, 2);
+        interpretation = `Each point is one row, placed by ${cols[0]} and ${cols[1]}.`;
+        const suggestion: ChartSuggestion = { type: 'scatter', title: `${cols[0]} and ${cols[1]}`, description: '', xAxis: cols[0], yAxis: cols[1], confidence: 1, icon: 'scatter_plot' };
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
+    // Pattern: "bar chart" / "pie chart" etc
+    else if (q.includes('bar') || q.includes('pie') || q.includes('line chart') || q.includes('radar')) {
+      let chartType: ChartType = 'bar';
+      if (q.includes('pie')) chartType = 'pie';
+      if (q.includes('line')) chartType = 'line';
+      if (q.includes('radar')) chartType = 'radar';
+      const col = this.findMentionedColumn(q, numCols) || numCols[0];
+      const xCol = this.labelColumn(dataset);
+      const yAxisVal = chartType === 'radar' ? numCols.join(',') : (col || numCols[0]);
+      interpretation = `Here is a ${chartType} chart.`;
+      if (col || numCols[0]) {
+        const suggestion: ChartSuggestion = { type: chartType, title: this.list(yAxisVal.split(',')), description: '', xAxis: xCol, yAxis: yAxisVal, confidence: 1, icon: 'bar_chart' };
+        chart = this.generateChart(dataset, suggestion);
+      }
+    }
+    // Default: show all metrics as bar
+    else {
+      if (numCols.length >= 1 && catCols.length >= 1) {
+        interpretation = `I did not recognise that question, so here is an overview. Try naming a column, or asking for the trend, highest, average or total.`;
+        const suggestion: ChartSuggestion = { type: 'bar', title: this.list(this.sameScale(dataset, numCols).slice(0, 3)), description: '', xAxis: catCols[0], yAxis: this.sameScale(dataset, numCols).slice(0, 3).join(','), confidence: 1, icon: 'bar_chart' };
+        chart = this.generateChart(dataset, suggestion);
+      } else {
+        interpretation = 'I did not recognise that question. Try naming a column, or asking for the trend, highest, average or total.';
+      }
+    }
+
+    if (!interpretation && !summary) interpretation = 'There are not enough number columns in this data to answer that.';
+
+    const result: NlQueryResult = { query, interpretation, chart, summary, timestamp: new Date() };
+    this.queries$.next([...this.queries$.value, result]);
+    return result;
+  }
+
+  private findMentionedColumn(query: string, columns: string[]): string | undefined {
+    return this.findAllMentionedColumns(query, columns)[0];
+  }
+
+  private findAllMentionedColumns(query: string, columns: string[]): string[] {
+    // "temp" and "units" find Temp_C and Units Sold.
+    return columns.filter(col => query.includes(col.toLowerCase())
+      || col.toLowerCase().split(/[\s_-]+/).some(word => word.length > 3 && query.includes(word)));
+  }
+
+  // ── Utilities ─────────────────────────────────────────────
+
+  removeChart(chartId: string): void {
+    this.charts$.next(this.charts$.value.filter(c => c.id !== chartId));
+  }
+
+  clearCharts(): void {
+    this.charts$.next([]);
+  }
+
+  clearDataset(): void {
+    this.dataset$.next(null);
+    this.charts$.next([]);
+    this.queries$.next([]);
+  }
+
+  getDataset(): ParsedDataset | null {
+    return this.dataset$.value;
+  }
+
+  private genId(): string {
+    return Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+  }
+
+  private formatNum(n: number): string {
+    if (Number.isInteger(n)) return n.toLocaleString();
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+}

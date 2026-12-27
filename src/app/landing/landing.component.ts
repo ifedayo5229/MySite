@@ -24,7 +24,7 @@ export class LandingComponent {
 
   experiences = [
     {
-      company: 'Lafarge Africa Plc',
+      company: 'HBM Nigeria Plc (formerly Lafarge Africa Plc)',
       position: 'Application Developer & Application Support',
       period: '2024 - Present',
       description: 'Contributing to the full software development life-cycle, from requirements gathering and scoping to implementation, deployment, and ongoing support.',

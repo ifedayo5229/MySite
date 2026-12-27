@@ -1,0 +1,28 @@
+main { padding-block: 48px 88px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 24px 0; .mono { margin-left: auto; font-size: 14px; color: var(--muted); } }
+.tabs { display: flex; gap: 8px;
+  button { min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-family: var(--mono); font-size: 15px;
+    &:hover { border-color: var(--ink); }
+    &[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); } } }
+
+// The top story leads, the rest follow in two columns.
+.list { display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  a { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s;
+    &:hover { border-color: var(--ink); h2 { text-decoration: underline; text-underline-offset: 4px; } }
+    &:visited h2 { color: var(--muted); } }
+  h2 { font-size: 19px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  > :first-child { grid-column: 1 / -1; }
+  a:first-child { padding: 36px 32px; background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+    h2 { color: inherit; font-size: clamp(24px, 3vw, 36px); line-height: 1.2; }
+    .meta { color: inherit; } } }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: auto; font-size: 14px; color: var(--muted); }
+
+.ghost { height: 118px; border-radius: 14px; background: var(--line); animation: pulse 1.4s ease-in-out infinite alternate; &:first-child { height: 160px; } }
+@keyframes pulse { to { opacity: .45; } }
+.message { padding: 56px 28px; text-align: center; border: 1px dashed #7d857a; border-radius: 14px; h2 { font-size: 20px; font-weight: 600; } }
+
+@media (max-width: 768px) {
+  main { padding-block: 32px 64px; }
+  .list { grid-template-columns: minmax(0, 1fr); a:first-child { padding: 28px 24px; } }
+  .tools .mono { order: 1; margin-left: 0; width: 100%; }
+}

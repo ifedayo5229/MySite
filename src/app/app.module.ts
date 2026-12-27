@@ -35,25 +35,46 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { DashboardComponent } from './dashboard/dashboard.component';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
-import { AssignRolesComponent } from './pages/Roles/assign-roles/assign-roles.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ToastrModule } from 'ngx-toastr';
-
-import { CreateApplicationRequestComponent } from './pages/Applications/create-application-request/create-application-request.component';
-import { UserDashboardComponent } from './user-dashboard/user-dashboard.component';
-import { MyRequestsComponent } from './pages/Applications/my-requests/my-requests.component';
-import { RequestDetailsDialogComponent } from './pages/Applications/request-details-dialog/request-details-dialog.component';
-import { ApplicationRequestDetailsforAdminComponent } from './pages/application-request-detailsfor-admin/application-request-details.component';
-import { AssignTechnicalownerdialogComponent } from './pages/assign-technicalownerdialog/assign-technicalownerdialog.component';
 import { UserManagementComponent } from './pages/user-management/user-management.component';
 import { AssignRoleDialogComponent } from './pages/user-management/assign-role-dialog/assign-role-dialog.component';
 import { UserDetailsDialogComponent } from './pages/user-management/user-details-dialog/user-details-dialog.component';
-import { LiveApplicationsComponent } from './pages/Applications/live-applications/live-applications.component';
 import { LandingComponent } from './landing/landing.component';
+import { TechNewsComponent } from './pages/tech-news/tech-news.component';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 
- 
+// Hub components
+import { CodeRainComponent } from './hub/code-rain/code-rain.component';
+import { BootSequenceComponent } from './hub/boot-sequence/boot-sequence.component';
+import { TerminalInputComponent } from './hub/terminal-input/terminal-input.component';
+import { HubLandingComponent } from './hub/hub-landing/hub-landing.component';
+
+// Data Visualizer components
+import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
+import { DataInputComponent } from './data-viz/data-input/data-input.component';
+import { ChartDisplayComponent } from './data-viz/chart-display/chart-display.component';
+import { NlQueryComponent } from './data-viz/nl-query/nl-query.component';
+
+// Portfolio components
+import { SkillBarComponent } from './portfolio/skill-bar/skill-bar.component';
+import { ProjectCardFlipComponent } from './portfolio/project-card-flip/project-card-flip.component';
+import { GithubHeatmapComponent } from './portfolio/github-heatmap/github-heatmap.component';
+import { TerminalTypingComponent } from './portfolio/terminal-typing/terminal-typing.component';
+import { ProductMockComponent } from './portfolio/product-mock/product-mock.component';
+import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
+import { PortfolioComponent } from './portfolio/portfolio.component';
+import { SiteHeaderComponent } from './shared/site/site-header.component';
+import { SiteFooterComponent } from './shared/site/site-footer.component';
+import { UiButtonComponent } from './ui/button/ui-button.component';
+import { UiCardComponent } from './ui/card/ui-card.component';
+import { UiTagComponent } from './ui/tag/ui-tag.component';
+import { StyleGuideComponent } from './style-guide/style-guide.component';
+
+
 
 
 @NgModule({
@@ -66,21 +87,35 @@ import { LandingComponent } from './landing/landing.component';
     FooterComponent,
     ForgotPasswordComponent,
     ResetPasswordComponent,
-    DashboardComponent,
     LandingComponent,
-    
-    AssignRolesComponent,
-    
-    CreateApplicationRequestComponent,
-    UserDashboardComponent,
-    MyRequestsComponent,
-    RequestDetailsDialogComponent,
-    ApplicationRequestDetailsforAdminComponent,
-    AssignTechnicalownerdialogComponent,
     UserManagementComponent,
     AssignRoleDialogComponent,
     UserDetailsDialogComponent,
-    LiveApplicationsComponent,
+    TechNewsComponent,
+    // Hub
+    CodeRainComponent,
+    BootSequenceComponent,
+    TerminalInputComponent,
+    HubLandingComponent,
+    // Data Visualizer
+    SmartVisualizerComponent,
+    DataInputComponent,
+    ChartDisplayComponent,
+    NlQueryComponent,
+    // Portfolio
+    SkillBarComponent,
+    ProjectCardFlipComponent,
+    GithubHeatmapComponent,
+    TerminalTypingComponent,
+    ProductMockComponent,
+    CaseStudyComponent,
+    PortfolioComponent,
+    SiteHeaderComponent,
+    SiteFooterComponent,
+    UiButtonComponent,
+    UiCardComponent,
+    UiTagComponent,
+    StyleGuideComponent,
   ],
   imports: [
     BrowserModule,
@@ -113,6 +148,9 @@ import { LandingComponent } from './landing/landing.component';
     MatProgressSpinnerModule,
     MatSnackBarModule,
     NgxMatSelectSearchModule,
+    MatTabsModule,
+    MatChipsModule,
+    MatAutocompleteModule,
     
   ],
   providers: [],

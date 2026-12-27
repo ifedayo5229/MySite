@@ -1,0 +1,72 @@
+<div class="hub-page">
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a class="nav-brand" (click)="navigateTo('/')">
+        <span class="brand-icon">💼</span>
+        <span class="brand-name">Workspace</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" (click)="navigateTo('/data-viz')">
+          <mat-icon class="nav-icon">auto_awesome</mat-icon>
+          <span>Data Viz</span>
+        </a>
+        <a class="nav-link" (click)="navigateTo('/portfolio')">
+          <mat-icon class="nav-icon">person</mat-icon>
+          <span>Portfolio</span>
+        </a>
+        <a class="nav-link" (click)="navigateTo('/tech-news')">
+          <mat-icon class="nav-icon">newspaper</mat-icon>
+          <span>News</span>
+        </a>
+        <button class="theme-toggle" (click)="toggleTheme()" [attr.aria-label]="isDark ? 'Switch to light mode' : 'Switch to dark mode'">
+          <mat-icon>{{ isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-container">
+      <h1 class="hero-heading">
+        Explore. Visualize. Discover.
+      </h1>
+      <p class="hero-sub">Modern tools for analytics, portfolio, and updates — crafted with professionalism</p>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features">
+    <div class="features-container">
+      <div class="features-grid">
+        <div
+          *ngFor="let section of sections; let i = index"
+          class="feature-card"
+          (click)="navigateTo(section.route)"
+          [style.--card-color]="section.color">
+          <div class="feature-number">{{ '0' + (i + 1) }}</div>
+          <div class="feature-icon-wrap" [style.background-color]="section.color + '12'" [style.color]="section.color">
+            <mat-icon>{{ section.icon }}</mat-icon>
+          </div>
+          <h3 class="feature-title">{{ section.title }}</h3>
+          <p class="feature-description">{{ section.description }}</p>
+          <div class="feature-tags" *ngIf="section.tags">
+            <span class="feature-tag" *ngFor="let tag of section.tags">{{ tag }}</span>
+          </div>
+          <app-ui-button variant="ghost" size="sm">
+            Explore
+            <mat-icon class="feature-arrow">arrow_forward</mat-icon>
+          </app-ui-button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <p>Built with <span class="heart">♥</span> using Angular &middot; Ifedayo Ademodi</p>
+    </div>
+  </footer>
+</div>

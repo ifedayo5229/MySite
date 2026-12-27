@@ -1,0 +1,59 @@
+<div class="frame" role="img" [attr.aria-label]="labels[product]" [ngClass]="product">
+  <div class="screen" aria-hidden="true" [ngSwitch]="product">
+
+    <img *ngSwitchCase="'workhubhq'" class="shot" src="assets/images/projects/workhubhq-dashboard.png" alt="" width="1800" height="2340">
+
+    <!-- iPlan: the LV/IAP workspace -->
+    <ng-container *ngSwitchCase="'iplan'">
+      <div class="bar">
+        <span class="mark">iP</span><span class="logo">iPlan</span>
+        <span class="tab">Activities</span><span class="tab">Plan</span><span class="tab">Premise</span><span class="tab on">LV/IAP</span><span class="tab">Report</span>
+      </div>
+      <div class="banner">
+        <span><b>Change request</b><small>The approved baseline stays live until this is approved</small></span>
+        <span class="btn">Approve</span>
+      </div>
+      <div class="workspace">
+        <div class="card tree">
+          <b class="card-head">Project hierarchy</b>
+          <div class="node" *ngFor="let n of tree" [ngClass]="'l' + n.level" [class.on]="n.on">
+            <span>{{ n.name }}</span><i *ngIf="n.badge" [ngClass]="n.kind || ''">{{ n.badge }}</i>
+          </div>
+        </div>
+        <div class="card item">
+          <small class="kicker">Activity</small>
+          <b class="item-title">Procurement</b>
+          <div class="fields">
+            <div *ngFor="let f of fields" [class.changed]="f.was">
+              <small>{{ f.label }}</small><span class="input">{{ f.value }}</span><small class="was" *ngIf="f.was">Was {{ f.was }}</small>
+            </div>
+          </div>
+          <div class="route">
+            <span *ngFor="let r of route; let i = index" [ngClass]="r.state"><i>{{ r.state === 'done' ? '✓' : i + 1 }}</i>{{ r.step }}</span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ShopTK: the dashboard -->
+    <ng-container *ngSwitchCase="'shoptk'">
+      <div class="bar">
+        <span class="logo">ShopTK</span>
+        <span class="tab on">Dashboard</span><span class="tab">Inventory</span><span class="tab">POS</span><span class="tab">Reports</span>
+        <span class="trial">Main branch</span>
+      </div>
+      <div class="shop">
+        <div class="hello">Good afternoon, Ada</div>
+        <div class="card attention">
+          <div class="attention-head"><b>Needs attention</b><i>2 low · 1 out</i></div>
+          <div class="low" *ngFor="let l of lowStock"><span><b>{{ l.name }}</b><code>{{ l.left }}</code></span><span class="restock">Restock</span></div>
+        </div>
+        <div class="kpis"><div class="card" *ngFor="let k of today"><small>{{ k.label }}</small><code>{{ k.value }}</code></div></div>
+        <div class="pair">
+          <div class="card"><b>Sales trend</b><div class="columns"><i *ngFor="let t of trend; let last = last" [class.now]="last" [style.height.%]="t"></i></div></div>
+          <div class="card"><b>Payment methods</b><div class="pay" *ngFor="let p of payments"><span>{{ p.name }}</span><code>{{ p.share }}</code></div></div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>
