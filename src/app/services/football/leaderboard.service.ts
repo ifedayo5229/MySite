@@ -2,7 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http
 import { Injectable } from '@angular/core';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { Board, Outcome, Pick } from '../../models/live-football.model';
 
 const KEY = 'football-boards';
@@ -38,13 +38,14 @@ export class LeaderboardService {
   /** Anyone can look at the open board, but a group needs its code. */
   refresh(scope: Scope): Observable<Answer> {
     const code = scope === 'everyone' ? EVERYONE : this.places.friends?.key.slice(0, 6);
-    return this.answer(this.http.get<Answer>(`${URL}?code=${code}`, { context: this.quiet() }));
+    return this.answer(this.http.get<Answer>(`${URL}?code=${code}`, { context: this.quiet() })).pipe(switchMap(a => this.showMe(scope, a)));
   }
 
   /** Sends a pick to each board the visitor is on. A null choice takes it back. */
   send(pick: Pick, choice: Outcome | null): Observable<unknown> {
     return forkJoin((Object.keys(this.places) as Scope[]).map(scope =>
       this.post({ action: 'pick', key: this.places[scope]!.key, league: pick.league, day: pick.day, match: pick.matchId, choice }).pipe(
+        switchMap(a => choice ? this.showMe(scope, a) : of(a)),
         // A place that has ended must not block picks on the other board.
         catchError(e => { if (e.status !== 401) throw e; this.forget(scope); return of({}); })
       )));
@@ -58,6 +59,13 @@ export class LeaderboardService {
     delete this.places[scope];
     if (scope === 'friends') delete this.boards.friends;
     this.save();
+  }
+
+  /** The shared copy of a board can be a few minutes old. Someone who is missing from it gets a new one. */
+  private showMe(scope: Scope, answer: Answer): Observable<Answer> {
+    const me = this.places[scope];
+    if (!me || this.boards[scope]?.rows.some(r => r.nick === me.nick)) return of(answer);
+    return this.post({ action: 'return', key: me.key }).pipe(catchError(() => of(answer)));
   }
 
   private enter(body: object, key?: string): Observable<Answer> {
