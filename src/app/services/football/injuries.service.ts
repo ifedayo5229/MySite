@@ -51,7 +51,7 @@ export class InjuriesService {
           return new Map<string, InjuredPlayer[]>(d.teams.map((t: any) => [t.name, d.elements
             .filter((p: any) => p.team === t.id && p.news && STATUS[p.status])
             .sort((a: any, b: any) => order.indexOf(a.status) - order.indexOf(b.status))
-            .map((p: any) => ({ name: this.playerName(p), status: STATUS[p.status], news: p.news }))]));
+            .map((p: any) => ({ name: this.playerName(p), status: STATUS[p.status], news: p.news, updated: p.news_added ? new Date(p.news_added) : null, source: this.toSource(p.scout_news_link) }))]));
         }),
         catchError(e => { this.fantasy$ = undefined; throw e; }),
         shareReplay(1)
@@ -75,6 +75,13 @@ export class InjuriesService {
 
   private get(url: string): Observable<any> {
     return this.http.get<any>(url, { context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true) });
+  }
+
+  private toSource(link: unknown): InjuredPlayer['source'] {
+    try {
+      const url = new URL(String(link));
+      return url.protocol === 'https:' ? { name: url.hostname.replace(/^(www|link)\./, ''), url: url.href } : null;
+    } catch { return null; }
   }
 
   private playerName(p: any): string {

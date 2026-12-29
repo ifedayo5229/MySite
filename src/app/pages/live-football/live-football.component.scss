@@ -94,6 +94,7 @@ main { padding-block: 48px 88px; }
   h4 { margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
   li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; padding: 4px 0; font-size: 14px; line-height: 1.4; }
   small, .mono { font-size: 13px; color: var(--muted); } }
+.from { font-size: 13px; color: var(--muted); a { text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--accent-text); } } }
 :is(.lineups, .club-report) .injured li { display: block; padding: 7px 0; font-size: 14px; line-height: 1.4;
   b { font-weight: 600; }
   small { display: block; font-size: 13px; color: var(--muted); }

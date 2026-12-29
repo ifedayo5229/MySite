@@ -106,7 +106,12 @@ export interface MatchDetails {
   officials: { name: string; role: string }[];
 }
 
-export interface InjuredPlayer { name: string; status: 'Out' | 'Suspended' | 'Doubtful' | 'Not available'; news: string; }
+export interface InjuredPlayer { name: string; status: 'Out' | 'Suspended' | 'Doubtful' | 'Not available'; news: string;
+  /** When Fantasy Premier League last changed this entry. */
+  updated: Date | null;
+  /** The report it links to, usually on the club's own site. */
+  source: { name: string; url: string } | null;
+}
 
 export interface InjuryNews {
   /** Everyone who is out or doubtful. Null when there is no full list for the club, only headlines. */

@@ -262,12 +262,13 @@
   <p *ngIf="!news">The injury news did not load.</p>
   <ng-container *ngIf="news">
     <p *ngIf="news.players && !news.players.length">No one is listed as injured or suspended.</p>
+    <p class="from" *ngIf="news.players">According to <a href="https://fantasy.premierleague.com/the-scout/player-news" target="_blank" rel="noopener">Fantasy Premier League</a>, the league's official game. See also the <a href="https://www.premierleague.com/en/latest-player-injuries" target="_blank" rel="noopener">Premier League injury page</a>.</p>
     <ul class="injured" *ngIf="news.players?.length">
-      <li *ngFor="let x of news.players"><b>{{ x.name }}</b> <span class="status" [class.doubt]="x.status === 'Doubtful'">{{ x.status }}</span><small>{{ x.news }}</small></li>
+      <li *ngFor="let x of news.players"><b>{{ x.name }}</b> <span class="status" [class.doubt]="x.status === 'Doubtful'">{{ x.status }}</span><small>{{ x.news }}</small><small><ng-container *ngIf="x.updated">Updated {{ x.updated | date: 'd MMM' }}</ng-container><ng-container *ngIf="x.source as s">{{ x.updated ? '. ' : '' }}Report: <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.name + ' report on ' + x.name">{{ s.name }}</a></ng-container></small></li>
     </ul>
     <p *ngIf="!news.players && !news.headlines.length">No recent injury headlines. That does not mean everyone is fit.</p>
     <ul class="injured" *ngIf="news.headlines.length">
-      <li *ngFor="let x of news.headlines"><a [href]="x.url" target="_blank" rel="noopener">{{ x.title }}</a><small>{{ x.date | date: 'd MMM' }}</small></li>
+      <li *ngFor="let x of news.headlines"><a [href]="x.url" target="_blank" rel="noopener">{{ x.title }}</a><small>ESPN, {{ x.date | date: 'd MMM' }}</small></li>
     </ul>
   </ng-container>
 </ng-template>
