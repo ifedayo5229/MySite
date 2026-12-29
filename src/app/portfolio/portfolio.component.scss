@@ -50,7 +50,7 @@ h1 { font-family: var(--display); font-size: clamp(64px, 9vw, 124px); line-heigh
 
 // ---------- About ----------
 .about { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px 64px; align-items: start; }
-.story { font-size: 19px; p + p { margin-top: 16px; } }
+.story { font-size: 19px; max-width: 75ch; p + p { margin-top: 16px; } }
 .skills { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 64px;
   dt { font-weight: 600; font-size: 18px; margin-bottom: 12px; }
   dd { display: flex; flex-wrap: wrap; gap: 8px; }
