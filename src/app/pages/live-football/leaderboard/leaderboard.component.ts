@@ -29,7 +29,7 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (this.group.places.friends && !this.group.places.everyone) this.scope = 'friends';
-    timer(0, REFRESH_MS).pipe(takeUntil(this.destroy$)).subscribe(() => { if (!document.hidden) this.refresh(); });
+    timer(0, REFRESH_MS).pipe(takeUntil(this.destroy$)).subscribe(tick => { if (!tick || !document.hidden) this.refresh(); });
   }
 
   ngOnDestroy(): void {
