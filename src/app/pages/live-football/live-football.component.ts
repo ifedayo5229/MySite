@@ -4,6 +4,7 @@ import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, of, timer
 import { catchError, concatMap, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow, TopPlayers } from '../../models/live-football.model';
 import { LEAGUES, LiveScoresService } from '../../services/football/live-scores.service';
+import { CLUB_CHANNELS } from '../../services/football/club-channels';
 import { GoalAlertsService } from '../../services/football/goal-alerts.service';
 import { InjuriesService } from '../../services/football/injuries.service';
 import { MyClubService } from '../../services/football/my-club.service';
@@ -238,12 +239,16 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     return pick.result === 'won' ? `+${pick.points}` : pick.result === 'lost' ? 'Missed' : pick.result === 'void' ? 'Called off' : `${pick.points} to win`;
   }
 
-  /** A search inside the league's own YouTube channel, so only official videos come up. */
-  highlightsUrl(match: Match): string | null {
-    const { channelId, matchHighlights, roundHighlights } = this.league;
-    const query = matchHighlights ? `${match.home.name} ${match.away.name} highlights` : roundHighlights;
-    if (match.state !== 'post' || !match.hasScore || !query) return null;
-    return `https://www.youtube.com/channel/${channelId}/search?query=${encodeURIComponent(query)}`;
+  /** A search inside the YouTube channel of the league or the home club, so only official videos come up. */
+  highlights(match: Match): { url: string; label: string } | null {
+    const { slug, channelId, matchHighlights, roundHighlights } = this.league;
+    if (match.state !== 'post' || !match.hasScore) return null;
+    const channel = matchHighlights ? channelId : slug === 'eng.1' ? CLUB_CHANNELS[match.home.id] ?? CLUB_CHANNELS[match.away.id] : undefined;
+    const query = channel ? `${match.home.name} ${match.away.name} highlights` : roundHighlights;
+    return query ? {
+      url: `https://www.youtube.com/channel/${channel ?? channelId}/search?query=${encodeURIComponent(query)}`,
+      label: channel ? 'Watch highlights' : 'Watch goal round-ups'
+    } : null;
   }
 
   /** Picking the open club again closes it. */
