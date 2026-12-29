@@ -26,6 +26,13 @@ export class PicksService {
     this.save();
   }
 
+  /** Undoes a change that the leaderboard turned down. */
+  putBack(matchId: string, before?: Pick): void {
+    this.picks = this.picks.filter(p => p.matchId !== matchId);
+    if (before) this.picks = [before, ...this.picks];
+    this.save();
+  }
+
   /** Match days that have picks still waiting for a result. */
   waiting(): { league: string; day: string }[] {
     const started = this.picks.filter(p => !p.result && p.kickoff < Date.now());

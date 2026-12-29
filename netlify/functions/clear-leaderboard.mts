@@ -1,0 +1,9 @@
+import { clearOldMonths } from '../lib/leaderboard';
+import { realWorld } from '../lib/world';
+
+/** Runs every morning, so a failed run is made up the next day. It only has work to do once a month. */
+export default async (_: Request, context: { deploy: { context: string } }): Promise<void> => {
+  console.log(`Deleted ${await clearOldMonths(realWorld(context.deploy.context))} old entries`);
+};
+
+export const config = { schedule: '0 6 * * *' };

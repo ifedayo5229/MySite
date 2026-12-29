@@ -28,7 +28,10 @@
             "assets": [
               "src/favicon.ico",
               "src/assets",
-              "src/_redirects"
+              "src/_redirects",
+              "src/sw.js",
+              "src/site.webmanifest",
+              "src/football.webmanifest"
             ],
             "styles": [
               "src/custom-theme.scss",

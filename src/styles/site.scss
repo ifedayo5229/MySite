@@ -30,7 +30,7 @@ body[data-theme='dark'] .site {
 .site :where(ul, ol) { list-style: none; padding: 0; }
 .site :where(a, button, input, textarea, summary):focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
 
-.site .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 32px; }
+.site .wrap { width: 100%; margin-inline: auto; padding-inline: clamp(32px, 3vw, 72px); }
 .site .title { font-family: var(--display); font-size: clamp(36px, 4.6vw, 60px); line-height: 1.08; text-transform: uppercase; text-wrap: balance; }
 .site .mono { font-family: var(--mono); }
 

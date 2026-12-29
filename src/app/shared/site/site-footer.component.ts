@@ -1,24 +1,44 @@
+import { HttpClient } from '@angular/common/http';
 import { Component } from '@angular/core';
+import { InstallService } from '../../services/install/install.service';
+import { VisitsService } from '../../services/visits/visits.service';
+
+/** The same inbox as the contact form. */
+const INBOX = 'https://formspree.io/f/mykzweyb';
 
 @Component({
   selector: 'app-site-footer',
-  template: `
-    <div class="wrap row">
-      <p>Ifedayo Ademodi, full stack software engineer</p>
-      <nav aria-label="Footer">
-        <a href="https://github.com/ifedayo5229?tab=repositories" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/oluwaseun-ifedayo-ademodi-6268a6146/" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="mailto:ademodiseun@gmail.com">Email</a>
-        <a href="assets/resume/Ifedayo-Ademodi's-cv.pdf" target="_blank" rel="noopener">CV</a>
-      </nav>
-    </div>
-  `,
-  styles: [`
-    :host { display: block; margin-top: auto; background: var(--deep); color: var(--deep-muted); font-family: var(--mono); font-size: 14px; }
-    .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding-block: 24px; }
-    nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-    a { padding: 10px 0; color: var(--deep-ink); }
-    a:hover { text-decoration: underline; text-underline-offset: 4px; }
-  `]
+  templateUrl: './site-footer.component.html',
+  styleUrls: ['./site-footer.component.scss']
 })
-export class SiteFooterComponent {}
+export class SiteFooterComponent {
+  open = false;
+  state: 'ready' | 'sending' | 'sent' | 'failed' = 'ready';
+  /** Shown when the browser has no install question of its own. */
+  howTo = false;
+
+  constructor(public app: InstallService, private http: HttpClient, private visits: VisitsService) {}
+
+  async install(): Promise<void> { this.howTo = !await this.app.ask() && !this.howTo; }
+
+  toggle(): void {
+    this.open = !this.open;
+    if (this.state === 'sent') this.state = 'ready';
+  }
+
+  send(event: Event): void {
+    event.preventDefault();
+    if (this.state === 'sending') return;
+    const form = new FormData(event.target as HTMLFormElement);
+    const text = (name: string) => String(form.get(name) ?? '').trim();
+    if (!text('message')) return;
+    this.state = 'sending';
+    const email = text('email');
+    this.http.post(INBOX, {
+      subject: 'Suggestion for the site', page: location.pathname, message: text('message'), name: text('name') || 'Not given', ...(email && { email })
+    }).subscribe({
+      next: () => { this.state = 'sent'; this.visits.event('suggestion sent'); },
+      error: () => this.state = 'failed'
+    });
+  }
+}

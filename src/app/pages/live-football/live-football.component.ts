@@ -1,14 +1,15 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, of, timer } from 'rxjs';
-import { catchError, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, concatMap, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow, TopPlayers } from '../../models/live-football.model';
 import { LEAGUES, LiveScoresService } from '../../services/football/live-scores.service';
 import { GoalAlertsService } from '../../services/football/goal-alerts.service';
 import { InjuriesService } from '../../services/football/injuries.service';
 import { MyClubService } from '../../services/football/my-club.service';
+import { LeaderboardService } from '../../services/football/leaderboard.service';
 import { PicksService } from '../../services/football/picks.service';
-import { predict } from '../../services/football/predictor';
+import { predict, worth } from '../../services/football/predictor';
 
 const REFRESH_MS = 10_000;
 /** Commentary and stats are a much bigger download than the scores. */
@@ -67,9 +68,13 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private loadClub$ = new Subject<string | null>();
   private loadDetails$ = new Subject<string | null>();
   private destroy$ = new Subject<void>();
+  /** A pick that the friends leaderboard turned down. */
+  pickProblem: { matchId: string; message: string } | null = null;
+  /** Picks on their way to the leaderboard, with what each one replaced. */
+  private send$ = new Subject<{ pick: Pick; choice: Outcome | null; before?: Pick }>();
   private momentTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  constructor(public picks: PicksService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
+  constructor(public picks: PicksService, private group: LeaderboardService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
 
   ngOnInit(): void {
     // switchMap drops the answer for a league or day that the visitor has already left.
@@ -123,6 +128,16 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       this.details = details;
       this.detailsFailed = false;
     });
+
+    // One at a time, so that a quick change of mind arrives in order.
+    this.send$.pipe(
+      concatMap(({ pick, choice, before }) => this.group.send(pick, choice).pipe(catchError(e => {
+        this.picks.putBack(pick.matchId, before);
+        this.pickProblem = { matchId: pick.matchId, message: `Your pick was not saved. ${e.message}` };
+        return EMPTY;
+      }))),
+      takeUntil(this.destroy$)
+    ).subscribe();
 
     this.loadClub$.pipe(
       switchMap(id => !id ? EMPTY : this.scores.getClub(this.league.slug, id).pipe(
@@ -198,12 +213,21 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     return this.data?.matches.filter(m => m.state === 'in').length ?? 0;
   }
 
-  /** A less likely result is worth more. */
-  worth(chance: number): number { return Math.round(10 / Math.max(chance, 0.02)); }
+  readonly worth = worth;
 
   choose(match: Match, choice: Outcome): void {
     const chances = this.predictions[match.id];
-    if (chances && this.data) this.picks.choose(match, this.league.slug, this.data.day, choice, this.worth(chances[choice]));
+    if (!chances || !this.data) return;
+    const before = this.picks.find(match.id);
+    this.pickProblem = null;
+    this.picks.choose(match, this.league.slug, this.data.day, choice, this.worth(chances[choice]));
+    const after = this.picks.find(match.id);
+    if (this.group.joined && after !== before) this.send$.next({ pick: (after ?? before)!, choice: after?.choice ?? null, before });
+  }
+
+  /** On joining a group, sends in the picks for matches still to come. */
+  sendWaiting(): void {
+    this.picks.picks.filter(p => !p.result && p.kickoff > Date.now()).forEach(pick => this.send$.next({ pick, choice: pick.choice, before: pick }));
   }
 
   outcomeName(match: { home: string; away: string }, outcome: Outcome): string {

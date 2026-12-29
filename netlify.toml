@@ -1,0 +1,12 @@
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/site.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/football.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
