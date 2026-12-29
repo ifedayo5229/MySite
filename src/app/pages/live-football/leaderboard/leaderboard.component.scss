@@ -15,6 +15,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 caption { caption-side: top; padding: 0 0 6px; font-size: 14px; text-align: left; color: var(--muted); }
 th, td { padding: 9px 0; border-top: 1px solid var(--line); text-align: left; }
 th { font-weight: 600; overflow-wrap: anywhere; small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); } }
+.me > * { background: var(--bg); }
 td:first-child { width: 30px; color: var(--muted); }
 td:last-child { text-align: right; font-size: 18px; }
 details { width: 100%; font-size: 14px; summary { min-height: 44px; line-height: 44px; cursor: pointer; color: var(--muted); } }

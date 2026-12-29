@@ -222,7 +222,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.pickProblem = null;
     this.picks.choose(match, this.league.slug, this.data.day, choice, this.worth(chances[choice]));
     const after = this.picks.find(match.id);
-    if (this.group.key && after !== before) this.send$.next({ pick: (after ?? before)!, choice: after?.choice ?? null, before });
+    if (this.group.joined && after !== before) this.send$.next({ pick: (after ?? before)!, choice: after?.choice ?? null, before });
   }
 
   /** On joining a group, sends in the picks for matches still to come. */

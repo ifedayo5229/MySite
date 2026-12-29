@@ -10,7 +10,7 @@ export default async (request: Request, context: { deploy: { context: string } }
       // Everyone in a group shares one saved copy for a minute, which keeps the number of requests down.
       return Response.json({ board }, { headers: {
         'Cache-Control': 'public, max-age=0, must-revalidate',
-        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=60',
+        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=60, stale-while-revalidate=120',
         'Netlify-Vary': 'query=code'
       } });
     }

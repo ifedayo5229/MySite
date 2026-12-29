@@ -221,7 +221,7 @@
               <li>You can change a pick, or select it again to remove it, until kick-off.</li>
             </ul>
           </details>
-          <p class="source">{{ picks.picks.length ? '' : 'Pick a result on any match that has not started. ' }}It is free, with no money involved, and these stay in this browser. Join a group below to play against friends.</p>
+          <p class="source">{{ picks.picks.length ? '' : 'Pick a result on any match that has not started. ' }}It is free, with no money involved, and these stay in this browser. Join the leaderboard below to play against others.</p>
         </section>
         <app-leaderboard (joined)="sendWaiting()"></app-leaderboard>
         <ng-container *ngIf="topPlayers$ | async as top">

@@ -1,45 +1,52 @@
-<section class="box" aria-label="Friends leaderboard">
-  <h2>Friends leaderboard</h2>
+<section class="box" aria-label="Leaderboard">
+  <h2>Leaderboard</h2>
+  <div class="swap" role="group" aria-label="Which board">
+    <button (click)="show('everyone')" [attr.aria-pressed]="scope === 'everyone'">Everyone</button>
+    <button (click)="show('friends')" [attr.aria-pressed]="scope === 'friends'">Friends</button>
+  </div>
 
-  <ng-container *ngIf="!group.key">
-    <p>Play the picks against your friends. Everyone starts from zero each month.</p>
-    <div class="swap" role="group" aria-label="What to do">
-      <button (click)="setMode('join')" [attr.aria-pressed]="mode === 'join'">Join</button>
+  <p *ngIf="scope === 'friends' && !group.places.friends">Play the picks in a private group. One person starts it and shares the code.</p>
+  <p *ngIf="!group.boards[scope] && busy" role="status">Loading</p>
+
+  <ng-container *ngIf="group.boards[scope] as b">
+    <p class="invite" *ngIf="scope === 'friends'"><span>{{ b.name }}<b class="mono">{{ b.code }}</b></span><button class="link" (click)="copy(b.code, 'code')">{{ copied === 'code' ? 'Copied' : 'Copy code' }}</button></p>
+    <p *ngIf="!b.rows.length">Nobody has made a pick this month. Be the first.</p>
+    <table *ngIf="b.rows.length">
+      <caption>{{ b.month + '-01' | date: 'MMMM y' }}</caption>
+      <thead class="cdk-visually-hidden"><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th></tr></thead>
+      <tbody><tr *ngFor="let r of rows(b); trackBy: trackNick" [class.me]="r.me"><td class="mono">{{ r.place }}</td><th scope="row">{{ r.nick }}{{ r.me ? ' (you)' : '' }}<small>{{ r.settled ? r.right + ' right from ' + r.settled : 'No results yet' }}</small></th><td><strong>{{ r.points }}</strong></td></tr></tbody>
+    </table>
+    <p *ngIf="b.last as w">{{ w.nick }} won {{ w.month + '-01' | date: 'MMMM' }} with {{ w.points }} points.</p>
+  </ng-container>
+
+  <ng-container *ngIf="!group.places[scope]">
+    <div class="swap" *ngIf="scope === 'friends' && mode !== 'return'" role="group" aria-label="What to do">
+      <button (click)="setMode('join')" [attr.aria-pressed]="mode === 'join'">Join a group</button>
       <button (click)="setMode('create')" [attr.aria-pressed]="mode === 'create'">Start a group</button>
     </div>
     <form (submit)="enter($event)">
-      <label>{{ mode === 'create' ? 'Group name' : mode === 'join' ? 'Group code' : 'Recovery code' }}
+      <label *ngIf="scope === 'friends' || mode === 'return'">{{ mode === 'create' ? 'Group name' : mode === 'join' ? 'Group code' : 'Recovery code' }}
         <input name="first" required minlength="2" [attr.maxlength]="mode === 'create' ? 30 : 40" [class.mono]="mode !== 'create'" autocomplete="off" spellcheck="false">
       </label>
       <label *ngIf="mode !== 'return'">Nickname
         <input name="nick" required minlength="2" maxlength="20" autocomplete="nickname">
       </label>
-      <button class="btn primary" type="submit" [disabled]="busy">{{ busy ? 'One moment' : mode === 'create' ? 'Start the group' : mode === 'join' ? 'Join the group' : 'Get my place back' }}</button>
+      <button class="btn primary" type="submit" [disabled]="busy">{{ busy ? 'One moment' : mode === 'return' ? 'Get my place back' : mode === 'create' ? 'Start the group' : scope === 'friends' ? 'Join the group' : 'Join the leaderboard' }}</button>
     </form>
-    <button class="link" (click)="setMode(mode === 'return' ? 'join' : 'return')">{{ mode === 'return' ? 'Join with a group code instead' : 'Use a recovery code' }}</button>
-    <p class="source">People in your group see your nickname and points, so you may not want to use your full name.</p>
+    <button class="link" (click)="setMode(mode === 'return' ? 'join' : 'return')">{{ mode === 'return' ? 'Join with a nickname instead' : 'Use a recovery code' }}</button>
+    <p class="source">{{ scope === 'everyone' ? 'Every visitor can see your nickname and points' : 'Your group sees your nickname and points' }}, so do not use your full name.</p>
   </ng-container>
 
-  <ng-container *ngIf="group.key as key">
-    <p *ngIf="!group.board && busy" role="status">Loading</p>
-    <ng-container *ngIf="group.board as b">
-      <p class="invite"><span>{{ b.name }}<b class="mono">{{ b.code }}</b></span><button class="link" (click)="copy(b.code, 'code')">{{ copied === 'code' ? 'Copied' : 'Copy code' }}</button></p>
-      <table>
-        <caption>{{ b.month + '-01' | date: 'MMMM y' }}</caption>
-        <thead class="cdk-visually-hidden"><tr><th scope="col">Place</th><th scope="col">Friend</th><th scope="col">Points</th></tr></thead>
-        <tbody><tr *ngFor="let r of b.rows; let i = index"><td class="mono">{{ i + 1 }}</td><th scope="row">{{ r.nick }}<small>{{ r.settled ? r.right + ' right from ' + r.settled : 'No results yet' }}</small></th><td><strong>{{ r.points }}</strong></td></tr></tbody>
-      </table>
-      <p *ngIf="b.last as w">{{ w.nick }} won {{ w.month + '-01' | date: 'MMMM' }} with {{ w.points }} points.</p>
-      <p class="source">Picks for matches that have not started count here. Everyone starts again from zero on {{ startsAfresh | date: 'd MMMM' }}, and the old picks and points are deleted.</p>
-    </ng-container>
-    <button class="btn plain" *ngIf="!group.board && !busy" (click)="refresh()">Try again</button>
+  <ng-container *ngIf="group.places[scope] as place">
+    <button class="btn plain" *ngIf="!group.boards[scope] && !busy" (click)="refresh()">Try again</button>
+    <p class="source">Playing as {{ place.nick }}. Points can take a few minutes to show after a match. Everyone starts again from zero on {{ startsAfresh | date: 'd MMMM' }}, and the old picks and points are deleted.</p>
     <details>
       <summary>Change phone or leave</summary>
       <p>Your recovery code gets your place back on another device. Keep it to yourself.</p>
-      <p class="code mono">{{ key }}</p>
-      <button class="link" (click)="copy(key, 'key')">{{ copied === 'key' ? 'Copied' : 'Copy recovery code' }}</button>
-      <button class="link" *ngIf="!leaving" (click)="leaving = true">Leave the group</button>
-      <p *ngIf="leaving">This deletes your nickname, picks and points. <button class="link" (click)="leave()" [disabled]="busy">Leave</button> <button class="link" (click)="leaving = false">Stay</button></p>
+      <p class="code mono">{{ place.key }}</p>
+      <button class="link" (click)="copy(place.key, 'key')">{{ copied === 'key' ? 'Copied' : 'Copy recovery code' }}</button>
+      <button class="link" *ngIf="!leaving" (click)="leaving = true">Leave</button>
+      <p *ngIf="leaving">This deletes your nickname, picks and points here. <button class="link" (click)="leave()" [disabled]="busy">Leave now</button> <button class="link" (click)="leaving = false">Stay</button></p>
     </details>
   </ng-container>
   <p class="problem" *ngIf="message" role="alert">{{ message }}</p>

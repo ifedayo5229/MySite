@@ -23,6 +23,9 @@ export class Refused extends Error { constructor(message: string, readonly statu
 const LEAGUES = ['eng.1', 'uefa.champions', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'usa.1', 'ksa.1', 'afc.champions', 'jpn.1', 'chn.1', 'ind.1', 'caf.champions'];
 const MAX_GROUPS = 200;
 const MAX_MEMBERS = 30;
+/** The board that anyone can join. Random codes never have an O or an L, so none can match it. */
+const EVERYONE = 'GLOBAL';
+const MAX_EVERYONE = 500;
 const MAX_PICKS = 300;
 const ESPN = 'https://site.api.espn.com/apis';
 /** No 0, O, 1, I or L, which are easy to misread. */
@@ -36,11 +39,14 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
  *   results/{month}/{match}          results already looked up
  */
 
-export async function act(world: World, body: any): Promise<{ key?: string; points?: number; board?: Board }> {
+export async function act(world: World, body: any): Promise<{ key?: string; nick?: string; points?: number; board?: Board }> {
   switch (body?.action) {
     case 'create': return create(world, body);
     case 'join': return join(world, body);
-    case 'return': return { board: await getBoard(world, (await signIn(world, body.key)).code) };
+    case 'return': {
+      const { code, nick } = await signIn(world, body.key);
+      return { nick, board: await getBoard(world, code) };
+    }
     case 'pick': return pick(world, body);
     case 'leave': return leave(world, body);
     default: throw new Refused('Unknown request.');
@@ -49,7 +55,7 @@ export async function act(world: World, body: any): Promise<{ key?: string; poin
 
 async function create(world: World, body: any) {
   const name = clean(body.name, 'group name', 30);
-  const nick = clean(body.nick, 'nickname', 20);
+  const nick = toNick(body.nick);
   if ((await world.store.list('groups/')).length >= MAX_GROUPS) throw new Refused('No more groups can be made this month.', 503);
   let code = random(6);
   while (await world.store.get(`groups/${code}`)) code = random(6);
@@ -59,11 +65,15 @@ async function create(world: World, body: any) {
 
 async function join(world: World, body: any) {
   const code = toCode(body.code);
-  const nick = clean(body.nick, 'nickname', 20);
-  if (!await world.store.get(`groups/${code}`)) throw new Refused('There is no group with that code.', 404);
+  const nick = toNick(body.nick);
+  if (!await world.store.get(`groups/${code}`)) {
+    if (code !== EVERYONE) throw new Refused('There is no group with that code.', 404);
+    await world.store.set(`groups/${code}`, { name: 'Everyone', created: world.now() } as Group);
+  }
   const members = await getMembers(world, code);
-  if (members.length >= MAX_MEMBERS) throw new Refused(`That group is full. It holds ${MAX_MEMBERS} people.`);
-  if (members.some(m => m.nick.toLowerCase() === nick.toLowerCase())) throw new Refused('Someone in that group already has that nickname.');
+  if (code === EVERYONE && members.length >= MAX_EVERYONE) throw new Refused('The board is full this month. You can still start a group with friends.');
+  if (code !== EVERYONE && members.length >= MAX_MEMBERS) throw new Refused(`That group is full. It holds ${MAX_MEMBERS} people.`);
+  if (members.some(m => m.nick.toLowerCase() === nick.toLowerCase())) throw new Refused('Someone already has that nickname. Try another.');
   return addMember(world, code, nick);
 }
 
@@ -72,14 +82,14 @@ async function addMember(world: World, code: string, nick: string) {
   const id = random(8);
   const secret = random(16);
   await world.store.set(`members/${code}/${id}`, { nick, secret: hash(secret) } as Member);
-  return { key: `${code}-${id}-${secret}`, board: await getBoard(world, code) };
+  return { key: `${code}-${id}-${secret}`, nick, board: await getBoard(world, code) };
 }
 
 async function signIn(world: World, key: unknown) {
   const [, code, id, secret] = /^([A-Z2-9]{6})-([A-Z2-9]{8})-([A-Z2-9]{16})$/.exec(String(key).trim().toUpperCase()) ?? [];
   const member: Member | null = code ? await world.store.get(`members/${code}/${id}`) : null;
   if (!member || member.secret !== hash(secret)) throw new Refused('That recovery code was not found. The group may have ended.', 401);
-  return { code, id };
+  return { code, id, nick: member.nick };
 }
 
 async function pick(world: World, body: any) {
@@ -116,17 +126,19 @@ async function leave(world: World, body: any) {
   const { code, id } = await signIn(world, body.key);
   const picks = (await world.store.list('picks/')).filter(k => k.endsWith(`/${code}/${id}`));
   await Promise.all([`members/${code}/${id}`, ...picks].map(k => world.store.delete(k)));
-  if (!(await world.store.list(`members/${code}/`)).length) await world.store.delete(`groups/${code}`);
+  if (code !== EVERYONE && !(await world.store.list(`members/${code}/`)).length) await world.store.delete(`groups/${code}`);
   return {};
 }
 
 /** This month's points. Picks themselves are not shown, so nobody can copy them. */
 export async function getBoard(world: World, rawCode: unknown, month = monthOf(world.now())): Promise<Board> {
   const code = toCode(rawCode);
-  const group: Group | null = await world.store.get(`groups/${code}`);
+  const group: Group | null = await world.store.get(`groups/${code}`) ?? (code === EVERYONE ? { name: 'Everyone', created: 0 } : null);
   if (!group) throw new Refused('There is no group with that code.', 404);
-  const members = await getMembers(world, code);
-  const picks: Picks[] = await Promise.all(members.map(async m => await world.store.get(`picks/${month}/${code}/${m.id}`) ?? {}));
+  // The open board lists only people who have made a pick this month.
+  const playing = (await world.store.list(`picks/${month}/${code}/`)).map(k => k.split('/')[3]);
+  const members = await getMembers(world, code, code === EVERYONE ? playing : undefined);
+  const picks: Picks[] = await inBatches(members, async m => playing.includes(m.id) ? await world.store.get(`picks/${month}/${code}/${m.id}`) ?? {} : {});
   const results = await getResults(world, month, picks);
   const rows = members.map((m, i) => {
     const done = Object.entries(picks[i]).filter(([id]) => results[id] && results[id] !== 'void');
@@ -139,7 +151,8 @@ export async function getBoard(world: World, rawCode: unknown, month = monthOf(w
 
 /**
  * Deletes every finished month, so each month starts from zero. The winner's name is all that is kept.
- * It waits until the 2nd, to let matches from the last evening finish. A group that nobody used goes too.
+ * It waits until the 2nd, to let matches from the last evening finish. A group that nobody used goes too,
+ * and so does anyone on the open board who made no picks.
  */
 export async function clearOldMonths(world: World): Promise<number> {
   const thisMonth = monthOf(world.now());
@@ -150,7 +163,7 @@ export async function clearOldMonths(world: World): Promise<number> {
   const codes = (await world.store.list('groups/')).map(k => k.split('/')[1]);
   const inUse = new Set((await world.store.list(`picks/${thisMonth}/`)).map(k => k.split('/')[2]));
   let deleted = 0;
-  const remove = async (keys: string[]) => { await Promise.all(keys.map(k => world.store.delete(k))); deleted += keys.length; };
+  const remove = async (keys: string[]) => { await inBatches(keys, k => world.store.delete(k)); deleted += keys.length; };
 
   for (const code of codes) {
     const theirs = oldPicks.filter(k => k.split('/')[2] === code);
@@ -160,8 +173,12 @@ export async function clearOldMonths(world: World): Promise<number> {
       const month = theirs.map(k => k.split('/')[1]).sort().pop()!;
       const best = (await getBoard(world, code, month)).rows[0];
       await world.store.set(`groups/${code}`, { ...group, last: best?.points ? { month, nick: best.nick, points: best.points } : undefined });
+      if (code === EVERYONE) {
+        const active = new Set([...theirs, ...await world.store.list(`picks/${thisMonth}/${code}/`)].map(k => k.split('/')[3]));
+        await remove((await world.store.list(`members/${code}/`)).filter(k => !active.has(k.split('/')[2])));
+      }
       await remove(theirs);
-    } else if (!inUse.has(code) && monthOf(group.created) < thisMonth && (group.last?.month ?? '') < monthBefore(thisMonth)) {
+    } else if (code !== EVERYONE && !inUse.has(code) && monthOf(group.created) < thisMonth && (group.last?.month ?? '') < monthBefore(thisMonth)) {
       await remove([...await world.store.list(`members/${code}/`), `groups/${code}`]);
     }
   }
@@ -195,9 +212,9 @@ async function getResults(world: World, month: string, everyone: Picks[]): Promi
   return results;
 }
 
-async function getMembers(world: World, code: string): Promise<(Member & { id: string })[]> {
-  const keys = await world.store.list(`members/${code}/`);
-  const members = await Promise.all(keys.map(async k => ({ ...await world.store.get(k), id: k.split('/')[2] })));
+async function getMembers(world: World, code: string, only?: string[]): Promise<(Member & { id: string })[]> {
+  const ids = only ?? (await world.store.list(`members/${code}/`)).map(k => k.split('/')[2]);
+  const members = await inBatches(ids, async id => ({ ...await world.store.get(`members/${code}/${id}`), id }));
   return members.filter(m => m.nick);
 }
 
@@ -223,6 +240,21 @@ function toMatch(e: any): Match {
     return { id: c.team.id, score: c.score, form: c.form };
   };
   return { state: e.status.type.state, home: side('home'), away: side('away'), progress: 0 } as Match;
+}
+
+/** Many small reads at once are quick, but hundreds together can be refused. */
+async function inBatches<T, R>(items: T[], work: (item: T) => Promise<R>, size = 40): Promise<R[]> {
+  const done: R[] = [];
+  for (let i = 0; i < items.length; i += size) done.push(...await Promise.all(items.slice(i, i + size).map(work)));
+  return done;
+}
+
+/** Strangers can see nicknames, so links and the plainest abuse are turned away. */
+function toNick(value: unknown): string {
+  const nick = clean(value, 'nickname', 20);
+  if (!/^[\p{L}\p{M}\p{N} '_-]+$/u.test(nick)) throw new Refused('Use only letters, numbers and spaces in a nickname.');
+  if (/fuck|shit|cunt|nigg|fagg|rapist|hitler/i.test(nick.replace(/[ '_-]/g, ''))) throw new Refused('Please choose another nickname.');
+  return nick;
 }
 
 function clean(value: unknown, what: string, max: number): string {

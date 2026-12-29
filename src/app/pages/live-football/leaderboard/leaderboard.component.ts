@@ -1,11 +1,13 @@
 import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { Observable, Subject, timer } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { LeaderboardService } from '../../../services/football/leaderboard.service';
+import { Board } from '../../../models/live-football.model';
+import { LeaderboardService, Scope } from '../../../services/football/leaderboard.service';
 
 const REFRESH_MS = 5 * 60_000;
+const TOP = 10;
 
-/** The friends leaderboard: start or join a group, then see who has the most points this month. */
+/** Who has the most points this month, among everyone or in a private group of friends. */
 @Component({
   selector: 'app-leaderboard',
   templateUrl: './leaderboard.component.html',
@@ -15,6 +17,7 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   /** Fires after joining, so that picks already made can be sent in. */
   @Output() joined = new EventEmitter<void>();
 
+  scope: Scope = 'everyone';
   mode: 'join' | 'create' | 'return' = 'join';
   busy = false;
   message = '';
@@ -25,12 +28,21 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   constructor(public group: LeaderboardService) {}
 
   ngOnInit(): void {
-    timer(0, REFRESH_MS).pipe(takeUntil(this.destroy$)).subscribe(() => { if (this.group.key && !document.hidden) this.refresh(); });
+    if (this.group.places.friends && !this.group.places.everyone) this.scope = 'friends';
+    timer(0, REFRESH_MS).pipe(takeUntil(this.destroy$)).subscribe(() => { if (!document.hidden) this.refresh(); });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  show(scope: Scope): void {
+    this.scope = scope;
+    this.leaving = false;
+    this.copied = '';
+    this.setMode('join');
+    this.refresh();
   }
 
   setMode(mode: 'join' | 'create' | 'return'): void {
@@ -41,22 +53,37 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   enter(event: Event): void {
     event.preventDefault();
     const form = new FormData(event.target as HTMLFormElement);
-    const first = String(form.get('first') ?? '');
-    const nick = String(form.get('nick') ?? '');
-    const request = this.mode === 'create' ? this.group.create(first, nick) : this.mode === 'join' ? this.group.join(first, nick) : this.group.comeBack(first);
-    this.run(request, () => this.joined.emit());
+    const text = (name: string) => String(form.get(name) ?? '');
+    const request = this.mode === 'return' ? this.group.comeBack(text('first'))
+      : this.scope === 'everyone' ? this.group.joinEveryone(text('nick'))
+      : this.mode === 'create' ? this.group.create(text('first'), text('nick')) : this.group.join(text('first'), text('nick'));
+    this.run(request, () => {
+      // A recovery code can belong to the other board.
+      if (!this.group.places[this.scope]) this.scope = this.scope === 'everyone' ? 'friends' : 'everyone';
+      this.joined.emit();
+    });
   }
 
   refresh(): void {
-    this.run(this.group.refresh(), () => {}, status => {
+    const scope = this.scope;
+    if (scope === 'friends' && !this.group.places.friends) return;
+    this.run(this.group.refresh(scope), () => {}, status => {
       // Groups that nobody uses for a month are deleted.
-      if (status !== 404) return;
-      this.group.forget();
+      if (status !== 404 || scope !== 'friends') return;
+      this.group.forget('friends');
       this.message = 'Your group was not used for a month, so it has ended. You can start a new one.';
     });
   }
 
-  leave(): void { this.run(this.group.leave(), () => this.leaving = false); }
+  leave(): void { this.run(this.group.leave(this.scope), () => { this.leaving = false; this.refresh(); }); }
+
+  /** The top of the board, and the visitor's own row if it is further down. */
+  rows(board: Board): (Board['rows'][number] & { place: number; me: boolean })[] {
+    const nick = this.group.places[this.scope]?.nick;
+    return board.rows.map((r, i) => ({ ...r, place: i + 1, me: r.nick === nick })).filter(r => r.place <= TOP || r.me);
+  }
+
+  trackNick(_: number, row: { nick: string }): string { return row.nick; }
 
   async copy(text: string, what: string): Promise<void> {
     try {
