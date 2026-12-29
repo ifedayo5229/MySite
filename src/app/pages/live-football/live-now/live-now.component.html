@@ -1,0 +1,22 @@
+<button class="toggle" (click)="toggle()" [attr.aria-expanded]="open" aria-controls="live-now">
+  <i [class.on]="live?.length" aria-hidden="true"></i>Live now<b *ngIf="live">{{ live.length }}</b>
+</button>
+
+<section id="live-now" *ngIf="open" aria-label="Live matches">
+  <p *ngIf="!live && !failed" role="status">Loading</p>
+  <p *ngIf="failed" role="alert">{{ live ? 'Could not refresh. These scores may be old.' : 'The live matches did not load.' }} <button class="link" (click)="retry()">Try again</button></p>
+  <ng-container *ngIf="live">
+    <p *ngIf="!live.length">Nothing is being played right now in these leagues.{{ next.length ? ' Next today:' : '' }}</p>
+    <ul>
+      <li *ngFor="let x of live.length ? live : next; trackBy: trackMatch">
+        <button (click)="pick(x)">
+          <small>{{ x.league.name }}</small>
+          <span class="home">{{ x.match.home.name }}</span>
+          <strong class="mono">{{ x.match.state === 'in' ? x.match.home.score + ' - ' + x.match.away.score : (x.match.kickoff | date: 'HH:mm') }}</strong>
+          <span>{{ x.match.away.name }}</span>
+          <em class="mono" *ngIf="x.match.state === 'in'">{{ x.match.status }}</em>
+        </button>
+      </li>
+    </ul>
+  </ng-container>
+</section>

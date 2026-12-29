@@ -9,6 +9,7 @@ main { padding-block: 48px 88px; }
 .day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px;
   h2 { font-size: 20px; font-weight: 600; min-width: 165px; text-align: center; }
   .mono { margin-left: auto; font-size: 14px; color: var(--muted); } }
+.day-matches { scroll-margin-top: 88px; }
 .step { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
   &:hover:not(:disabled) { border-color: var(--ink); }
   &:disabled { opacity: .4; cursor: not-allowed; } }

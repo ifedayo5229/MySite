@@ -5,6 +5,8 @@
     <h1 class="title">Live football</h1>
     <p class="cdk-visually-hidden" aria-live="polite">{{ announcement }}</p>
 
+    <app-live-now (see)="pickLeague($event.league, $event.day); matches.scrollIntoView()"></app-live-now>
+
     <div class="tabs" role="group" aria-label="League">
       <button *ngFor="let l of leagues" (click)="pickLeague(l)" [attr.aria-pressed]="l === league">{{ l.name }}</button>
     </div>
@@ -13,7 +15,7 @@
 
     <div class="columns">
       <div class="main">
-        <section aria-label="Matches">
+        <section class="day-matches" aria-label="Matches" #matches>
           <div class="day">
             <button class="step" (click)="goTo(previousDay)" [disabled]="!data || !previousDay" aria-label="Previous match day"><mat-icon>chevron_left</mat-icon></button>
             <h2>{{ data ? (data.day | date: 'EEE d MMM y') : 'Loading' }}</h2>

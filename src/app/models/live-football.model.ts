@@ -1,5 +1,7 @@
 export interface League {
   slug: string;
+  /** The league's number in ESPN's list of all matches. */
+  feedId: string;
   name: string;
   /** The league's own YouTube channel, for highlights. */
   channelId?: string;
@@ -129,6 +131,8 @@ export interface ClubReport {
   cameIn: string[];
   droppedOut: string[];
 }
+
+export interface LeagueMatch { league: League; day: string; match: Match; }
 
 export interface MatchDay {
   /** yyyy-mm-dd */
