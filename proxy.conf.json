@@ -1,0 +1,10 @@
+{
+  "/api/fpl": {
+    "target": "https://fantasy.premierleague.com",
+    "changeOrigin": true,
+    "secure": true,
+    "pathRewrite": {
+      "^/api/fpl": "/api"
+    }
+  }
+}

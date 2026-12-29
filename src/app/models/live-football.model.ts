@@ -1,0 +1,118 @@
+export interface League {
+  slug: string;
+  name: string;
+  /** The league's own YouTube channel, for highlights. */
+  channelId?: string;
+  /** Set when the channel posts highlights of each match. */
+  matchHighlights?: boolean;
+  /** For a channel that posts every goal of a round in one video: the search that finds them. */
+  roundHighlights?: string;
+  /** The league's own list of broadcasters by country. */
+  watchUrl?: string;
+}
+
+export interface MatchTeam { id: string; name: string; logo?: string; score: string; winner: boolean;
+  /** Last five results, such as "WWDLW". */
+  form?: string;
+}
+
+export type Outcome = 'home' | 'draw' | 'away';
+
+/** Chances from 0 to 1 that add up to 1. */
+export type Prediction = Record<Outcome, number>;
+
+/** Decimal odds before kick-off. */
+export interface BookmakerOdds extends Record<Outcome, number> { bookmaker: string; }
+
+export interface Pick {
+  matchId: string; league: string; day: string; home: string; away: string; kickoff: number;
+  choice: Outcome; points: number; result?: 'won' | 'lost' | 'void';
+}
+
+export interface MatchEvent {
+  minute: string;
+  text: string;
+  home: boolean;
+  redCard: boolean;
+  /** How far along the timeline it sits, 0 to 100. */
+  position: number;
+  /** The score once this goal went in. Empty for a red card. */
+  score: string;
+}
+
+/** A goal being shown on a match card. */
+export interface GoalMoment { team: string; score: string; text: string; minute: string; live: boolean; }
+
+export interface Match {
+  id: string;
+  kickoff: Date;
+  state: 'pre' | 'in' | 'post';
+  /** "34'", "HT", "FT", "Postponed" and so on. */
+  status: string;
+  /** False before kick-off, and for matches that were called off. */
+  hasScore: boolean;
+  home: MatchTeam;
+  away: MatchTeam;
+  venue: string;
+  usTv: string;
+  odds: BookmakerOdds | null;
+  events: MatchEvent[];
+  /** How much of the match has been played, 0 to 100. */
+  progress: number;
+}
+
+export interface CommentaryLine { minute: string; text: string; goal: boolean; }
+
+export interface Player { name: string; number: string; position: string; cameOn: boolean; wentOff: boolean; }
+
+export interface Lineup { team: string; formation: string; starters: Player[]; substitutes: Player[]; }
+
+export interface MatchStat { label: string; home: string; away: string; }
+
+export interface MatchDetails {
+  /** Newest first. */
+  commentary: CommentaryLine[];
+  /** Home then away. Empty until the teams are announced. */
+  lineups: Lineup[];
+  stats: MatchStat[];
+  /** ESPN's short clips, for the few leagues that have them. */
+  clips: { title: string; url: string }[];
+  attendance: number;
+  /** The feed has a place for these but has left it empty in every league checked. */
+  officials: { name: string; role: string }[];
+}
+
+export interface InjuredPlayer { name: string; status: 'Out' | 'Suspended' | 'Doubtful' | 'Not available'; news: string; }
+
+export interface InjuryNews {
+  /** Everyone who is out or doubtful. Null when there is no full list for the club, only headlines. */
+  players: InjuredPlayer[] | null;
+  headlines: { title: string; url: string; date: Date }[];
+}
+
+export interface ClubResult { id: string; date: Date; opponent: string; atHome: boolean; score: string; result: 'W' | 'D' | 'L'; }
+
+export interface ClubReport {
+  next: Match | null;
+  /** Newest first, up to five, in this league. */
+  results: ClubResult[];
+  /** Changes to the starting eleven between the last two league matches. Empty when either line-up is missing. */
+  cameIn: string[];
+  droppedOut: string[];
+}
+
+export interface MatchDay {
+  /** yyyy-mm-dd */
+  day: string;
+  /** Days with matches. Empty when the league does not list them. */
+  matchDays: string[];
+  matches: Match[];
+}
+
+export interface TableRow {
+  id: string; games: number; scored: number; conceded: number;
+  rank: number; team: string; logo?: string; note?: string;
+  played: string; won: string; drawn: string; lost: string; goalDifference: string; points: string;
+}
+
+export interface LeagueTable { name: string; rows: TableRow[]; }

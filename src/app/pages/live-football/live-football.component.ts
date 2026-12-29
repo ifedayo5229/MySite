@@ -1,0 +1,340 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, timer } from 'rxjs';
+import { catchError, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
+import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow } from '../../models/live-football.model';
+import { LEAGUES, LiveScoresService } from '../../services/football/live-scores.service';
+import { InjuriesService } from '../../services/football/injuries.service';
+import { PicksService } from '../../services/football/picks.service';
+import { predict } from '../../services/football/predictor';
+
+const REFRESH_MS = 10_000;
+/** Commentary and stats are a much bigger download than the scores. */
+const DETAILS_REFRESH_MS = 30_000;
+/** A live goal stays up past the next refresh, because the scorer's name can arrive after the score. */
+const LIVE_GOAL_MS = 45_000;
+const REPLAY_MS = 8_000;
+
+@Component({
+  selector: 'app-live-football',
+  templateUrl: './live-football.component.html',
+  styleUrls: ['./live-football.component.scss']
+})
+export class LiveFootballComponent implements OnInit, OnDestroy {
+  readonly leagues = LEAGUES;
+  league: League = LEAGUES[0];
+  data: MatchDay | null = null;
+  tables: LeagueTable[] = [];
+  video: SafeResourceUrl | null = null;
+  loading = false;
+  failed = false;
+  tablesFailed = false;
+  updated: Date | null = null;
+  readonly outcomes: Outcome[] = ['home', 'draw', 'away'];
+  /** By match id. Null when there is too little to go on. */
+  predictions: Record<string, Prediction | null> = {};
+  /** The club picked in the table. Its report is null until it loads. */
+  clubId: string | null = null;
+  club: ClubReport | null = null;
+  clubFailed = false;
+  clubInjuries$: Observable<{ news: InjuryNews | null }> | null = null;
+  /** Home then away, for the open match card. */
+  matchInjuries$: Observable<(InjuryNews | null)[]> | null = null;
+  /** The picked club's chances in its next match. */
+  clubChances: { win: number; draw: number; lose: number } | null = null;
+  /** The goal now showing on each match card, by match id. */
+  moments: Record<string, GoalMoment> = {};
+  /** The match card that is open, and which part of it. */
+  openId: string | null = null;
+  view: 'commentary' | 'teams' = 'commentary';
+  /** Null until they load. */
+  details: MatchDetails | null = null;
+  detailsFailed = false;
+  /** Read out by screen readers. */
+  announcement = '';
+
+  /** The day asked for. Undefined lets the feed pick the nearest match day. */
+  private day?: string;
+  private refreshing = false;
+  private detailsAt = 0;
+  private load$ = new Subject<{ quiet: boolean }>();
+  private loadTables$ = new Subject<void>();
+  private loadClub$ = new Subject<string | null>();
+  private loadDetails$ = new Subject<string | null>();
+  private destroy$ = new Subject<void>();
+  private momentTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+
+  constructor(public picks: PicksService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
+
+  ngOnInit(): void {
+    // switchMap drops the answer for a league or day that the visitor has already left.
+    this.load$.pipe(
+      switchMap(({ quiet }) => this.scores.getMatches(this.league.slug, this.day, quiet).pipe(
+        catchError(() => { this.loading = false; this.failed = true; return EMPTY; }),
+        finalize(() => this.refreshing = false)
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(data => {
+      // Null after a change of league or day, so only a goal scored while the visitor watches counts.
+      if (this.data) this.findGoals(this.data.matches, data.matches);
+      if (Date.now() - this.detailsAt >= DETAILS_REFRESH_MS && this.data?.matches.some(m => m.id === this.openId && m.state === 'in')) {
+        this.detailsAt = Date.now();
+        this.loadDetails$.next(this.openId);
+      }
+      this.data = { ...data, matches: this.liveFirst(data.matches) };
+      this.day = data.day;
+      this.predictAll();
+      this.picks.settle(this.league.slug, data.day, data.matches);
+      this.loading = this.failed = false;
+      this.updated = new Date();
+    });
+
+    this.loadTables$.pipe(
+      switchMap(() => this.scores.getTables(this.league.slug).pipe(
+        catchError(() => { this.tablesFailed = true; return EMPTY; })
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(tables => {
+      this.tables = tables;
+      this.predictAll();
+    });
+
+    // Picks from other leagues and days that have been played since the last visit.
+    from(this.picks.waiting()).pipe(
+      mergeMap(w => this.scores.getMatches(w.league, w.day, true).pipe(map(d => ({ ...w, matches: d.matches })), catchError(() => EMPTY)), 3),
+      takeUntil(this.destroy$)
+    ).subscribe(w => this.picks.settle(w.league, w.day, w.matches));
+
+    this.loadDetails$.pipe(
+      switchMap(id => !id ? EMPTY : this.scores.getDetails(this.league.slug, id).pipe(
+        catchError(() => { this.detailsFailed = true; return EMPTY; })
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(details => {
+      this.details = details;
+      this.detailsFailed = false;
+    });
+
+    this.loadClub$.pipe(
+      switchMap(id => !id ? EMPTY : this.scores.getClub(this.league.slug, id).pipe(
+        catchError(() => { this.clubFailed = true; return EMPTY; })
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(club => {
+      this.club = club;
+      const chances = club.next && predict(club.next, this.tables);
+      const atHome = club.next?.home.id === this.clubId;
+      this.clubChances = chances
+        ? { win: atHome ? chances.home : chances.away, draw: chances.draw, lose: atHome ? chances.away : chances.home }
+        : null;
+    });
+
+    // Refreshing stops while the tab is hidden, so catch up as soon as the visitor is back.
+    merge(timer(REFRESH_MS, REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(takeUntil(this.destroy$)).subscribe(() => {
+      // On a slow connection, let the last request finish instead of replacing it.
+      if (document.hidden || this.loading || this.refreshing || !this.needsRefresh()) return;
+      this.refreshing = true;
+      this.load$.next({ quiet: true });
+    });
+
+    this.pickLeague(this.league);
+  }
+
+  ngOnDestroy(): void {
+    this.clearMoments();
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  pickLeague(league: League): void {
+    this.league = league;
+    this.day = undefined;
+    this.tables = [];
+    this.pickClub(null);
+    this.tablesFailed = false;
+    // A channel's full-length uploads are a playlist: its id with UULF in place of UC.
+    this.video = league.channelId
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/videoseries?list=UULF${league.channelId.slice(2)}`)
+      : null;
+    this.reload();
+    this.loadTables$.next();
+  }
+
+  reload(): void {
+    this.clearMoments();
+    this.closeDetails();
+    this.data = null;
+    this.updated = null;
+    this.loading = true;
+    this.failed = false;
+    this.load$.next({ quiet: false });
+  }
+
+  get previousDay(): string | undefined {
+    return this.data?.matchDays.length ? this.data.matchDays.filter(d => d < this.data!.day).pop() : this.shift(-1);
+  }
+
+  get nextDay(): string | undefined {
+    return this.data?.matchDays.length ? this.data.matchDays.find(d => d > this.data!.day) : this.shift(1);
+  }
+
+  goTo(day?: string): void {
+    if (!day) return;
+    this.day = day;
+    this.reload();
+  }
+
+  get liveCount(): number {
+    return this.data?.matches.filter(m => m.state === 'in').length ?? 0;
+  }
+
+  /** A less likely result is worth more. */
+  worth(chance: number): number { return Math.round(10 / Math.max(chance, 0.02)); }
+
+  choose(match: Match, choice: Outcome): void {
+    const chances = this.predictions[match.id];
+    if (chances && this.data) this.picks.choose(match, this.league.slug, this.data.day, choice, this.worth(chances[choice]));
+  }
+
+  outcomeName(match: { home: string; away: string }, outcome: Outcome): string {
+    return outcome === 'draw' ? 'Draw' : match[outcome];
+  }
+
+  pickStatus(pick: Pick): string {
+    return pick.result === 'won' ? `+${pick.points}` : pick.result === 'lost' ? 'Missed' : pick.result === 'void' ? 'Called off' : `${pick.points} to win`;
+  }
+
+  /** A search inside the league's own YouTube channel, so only official videos come up. */
+  highlightsUrl(match: Match): string | null {
+    const { channelId, matchHighlights, roundHighlights } = this.league;
+    const query = matchHighlights ? `${match.home.name} ${match.away.name} highlights` : roundHighlights;
+    if (match.state !== 'post' || !match.hasScore || !query) return null;
+    return `https://www.youtube.com/channel/${channelId}/search?query=${encodeURIComponent(query)}`;
+  }
+
+  /** Picking the open club again closes it. */
+  pickClub(row: TableRow | null): void {
+    this.clubId = !row || row.id === this.clubId ? null : row.id;
+    this.clubInjuries$ = row && this.clubId ? this.injuries.getTeam(this.league.slug, row.id, row.team).pipe(map(news => ({ news }))) : null;
+    this.club = this.clubChances = null;
+    this.clubFailed = false;
+    this.loadClub$.next(this.clubId);
+  }
+
+  verdict(team: string): string {
+    const c = this.clubChances;
+    if (!c) return '';
+    if (Math.abs(c.win - c.lose) < 0.06) return 'Too close to call';
+    return c.win > c.lose ? `${team} are more likely to win` : `${team} are more likely to lose`;
+  }
+
+  perGame(goals: number, row: TableRow): number { return row.games ? goals / row.games : 0; }
+
+  /** Selecting the open part again closes it. */
+  toggle(match: Match, view: 'commentary' | 'teams'): void {
+    const id = match.id;
+    if (this.openId === id && this.view === view) return this.closeDetails();
+    this.view = view;
+    // One answer holds both parts.
+    if (this.openId !== id || this.detailsFailed) {
+      this.matchInjuries$ = forkJoin([match.home, match.away].map(t => this.injuries.getTeam(this.league.slug, t.id, t.name)));
+      this.load(id);
+    }
+  }
+
+  closeDetails(): void { this.load(null); }
+
+  private load(id: string | null): void {
+    this.openId = id;
+    this.detailsAt = Date.now();
+    this.details = null;
+    this.detailsFailed = false;
+    this.loadDetails$.next(id);
+  }
+
+  /** Shows a past goal again, from its mark on the timeline. */
+  replay(match: Match, goal: MatchEvent): void {
+    this.show(match.id, this.toMoment(match, goal, goal.home, false), REPLAY_MS);
+  }
+
+  closeMoment(id: string): void {
+    clearTimeout(this.momentTimers[id]);
+    delete this.moments[id];
+  }
+
+  trackIndex(index: number): number { return index; }
+
+  trackMatch(_: number, m: Match): string { return m.id; }
+
+  private predictAll(): void {
+    this.predictions = Object.fromEntries((this.data?.matches ?? []).map(m => [m.id, predict(m, this.tables)]));
+  }
+
+  private findGoals(before: Match[], now: Match[]): void {
+    for (const match of now) {
+      const old = before.find(m => m.id === match.id);
+      if (!old) continue;
+      const scored = (side: 'home' | 'away') => +match[side].score - +old[side].score;
+      const showing = this.moments[match.id];
+
+      if (scored('home') > 0 || scored('away') > 0) {
+        // If both scored since the last refresh, show the later goal.
+        const last = [...match.events].reverse().find(e => e.score);
+        const home = scored('home') > 0 && scored('away') > 0 ? last?.home ?? true : scored('home') > 0;
+        const moment = this.toMoment(match, this.latestGoal(match, home), home, true);
+        this.show(match.id, moment, LIVE_GOAL_MS);
+        this.announcement = `Goal for ${moment.team}. ${match.home.name} ${match.home.score}, ${match.away.name} ${match.away.score}. ${moment.text}`;
+      } else if (showing?.live && (scored('home') < 0 || scored('away') < 0)) {
+        // Ruled out by the referee.
+        this.closeMoment(match.id);
+        this.announcement = `Goal ruled out. ${match.home.name} ${match.home.score}, ${match.away.name} ${match.away.score}.`;
+      } else if (showing?.live && !showing.text) {
+        const home = showing.team === match.home.name;
+        this.moments[match.id] = this.toMoment(match, this.latestGoal(match, home), home, true);
+      }
+    }
+  }
+
+  /** The goal behind the current score, or undefined while the feed has the score but not yet the scorer. */
+  private latestGoal(match: Match, home: boolean): MatchEvent | undefined {
+    const goals = match.events.filter(e => e.score && e.home === home);
+    return goals.length === +(home ? match.home : match.away).score ? goals[goals.length - 1] : undefined;
+  }
+
+  private toMoment(match: Match, goal: MatchEvent | undefined, home: boolean, live: boolean): GoalMoment {
+    return {
+      team: (home ? match.home : match.away).name,
+      score: live || !goal ? `${match.home.score} - ${match.away.score}` : goal.score,
+      text: goal?.text ?? '',
+      minute: goal?.minute ?? match.status,
+      live
+    };
+  }
+
+  private show(id: string, moment: GoalMoment, forMs: number): void {
+    this.closeMoment(id);
+    this.moments[id] = moment;
+    this.momentTimers[id] = setTimeout(() => this.closeMoment(id), forMs);
+  }
+
+  private clearMoments(): void {
+    Object.keys(this.moments).forEach(id => this.closeMoment(id));
+  }
+
+  /** Only while something is being played, or should have kicked off by now. */
+  private needsRefresh(): boolean {
+    return !!this.data?.matches.some(m => m.state === 'in' || (m.state === 'pre' && m.kickoff.getTime() <= Date.now()));
+  }
+
+  private liveFirst(matches: Match[]): Match[] {
+    const order = { in: 0, pre: 1, post: 2 };
+    return [...matches].sort((a, b) => order[a.state] - order[b.state] || a.kickoff.getTime() - b.kickoff.getTime());
+  }
+
+  private shift(days: number): string | undefined {
+    if (!this.data) return undefined;
+    const date = new Date(this.data.day + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+}

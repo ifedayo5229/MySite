@@ -43,6 +43,7 @@ import { AssignRoleDialogComponent } from './pages/user-management/assign-role-d
 import { UserDetailsDialogComponent } from './pages/user-management/user-details-dialog/user-details-dialog.component';
 import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
+import { LiveFootballComponent } from './pages/live-football/live-football.component';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -92,6 +93,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     AssignRoleDialogComponent,
     UserDetailsDialogComponent,
     TechNewsComponent,
+    LiveFootballComponent,
     // Hub
     CodeRainComponent,
     BootSequenceComponent,

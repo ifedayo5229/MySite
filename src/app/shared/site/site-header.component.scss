@@ -7,7 +7,7 @@ nav { display: flex; gap: 4px; margin: 0 auto; font-family: var(--mono); font-si
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; &:hover { background: var(--bg); } }
 .menu { display: none; }
 
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .row { height: 64px; gap: 4px; }
   .me { margin-right: auto; }
   .menu { display: grid; }

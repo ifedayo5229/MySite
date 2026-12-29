@@ -8,6 +8,7 @@ import { AuthenticateComponent } from './authentication/authenticate/authenticat
 import { UserManagementComponent } from './pages/user-management/user-management.component';
 import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
+import { LiveFootballComponent } from './pages/live-football/live-football.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
 import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
 import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
@@ -25,6 +26,7 @@ const routes: Routes = [
   { path: "forgotPassword", component: ForgotPasswordComponent },
   { path: "resetPassword", component: ResetPasswordComponent },
   { path: "tech-news", component: TechNewsComponent, title: "Tech News | Ifedayo Ademodi" },
+  { path: "football", component: LiveFootballComponent, title: "Live Football | Ifedayo Ademodi" },
   {
     path: "home",
     component: LayoutComponent,

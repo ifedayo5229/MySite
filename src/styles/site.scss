@@ -18,6 +18,7 @@ body[data-theme='dark'] .site {
   color-scheme: dark;
   --bg: #0e130e; --card: #181d18; --ink: #f1f3ee; --muted: #a9b1a5; --line: #30382f;
   --accent-text: #ff8157; --deep: #161c16; --deep-card: #20281f;
+  --badge-edge: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
 }
 
 // Undo the app-wide element styles. :where keeps these weak, so component styles always win.
