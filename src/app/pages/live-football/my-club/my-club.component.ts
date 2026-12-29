@@ -3,7 +3,8 @@ import { EMPTY, Subject, fromEvent, merge, timer } from 'rxjs';
 import { catchError, exhaustMap, map, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubMatch, League, LeagueTable, TableRow } from '../../../models/live-football.model';
 import { GoalAlertsService } from '../../../services/football/goal-alerts.service';
-import { LEAGUES, LiveScoresService } from '../../../services/football/live-scores.service';
+import { LEAGUES } from '../../../services/football/leagues';
+import { LiveScoresService } from '../../../services/football/live-scores.service';
 import { MyClubService } from '../../../services/football/my-club.service';
 
 const REFRESH_MS = 10_000;

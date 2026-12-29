@@ -81,6 +81,7 @@ main { padding-block: 48px 88px; }
 .clips { padding: 8px 8px 12px; border-bottom: 1px solid var(--line);
   a { display: flex; align-items: center; gap: 8px; min-height: 44px; line-height: 1.35; color: var(--accent-text); &:hover { text-decoration: underline; text-underline-offset: 4px; } }
   mat-icon { flex: none; } }
+.soon { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
 .toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin-top: 10px; font-size: 14px; color: var(--accent-text);
   a, button { display: flex; align-items: center; gap: 6px; min-height: 44px; &:hover { text-decoration: underline; text-underline-offset: 4px; } }
   mat-icon { width: 20px; height: 20px; font-size: 20px; } }

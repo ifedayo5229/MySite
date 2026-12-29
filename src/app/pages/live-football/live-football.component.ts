@@ -3,7 +3,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, of, timer } from 'rxjs';
 import { catchError, concatMap, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow, TopPlayers } from '../../models/live-football.model';
-import { LEAGUES, LiveScoresService } from '../../services/football/live-scores.service';
+import { LEAGUES } from '../../services/football/leagues';
+import { LiveScoresService } from '../../services/football/live-scores.service';
 import { CLUB_CHANNELS } from '../../services/football/club-channels';
 import { GoalAlertsService } from '../../services/football/goal-alerts.service';
 import { InjuriesService } from '../../services/football/injuries.service';
@@ -18,6 +19,9 @@ const DETAILS_REFRESH_MS = 30_000;
 /** A live goal stays up past the next refresh, because the scorer's name can arrive after the score. */
 const LIVE_GOAL_MS = 45_000;
 const REPLAY_MS = 8_000;
+/** How often to look for new highlights videos, and how long after kick-off one is still expected. */
+const VIDEOS_REFRESH_MS = 5 * 60_000;
+const VIDEO_DUE_MS = 2 * 24 * 60 * 60_000;
 
 @Component({
   selector: 'app-live-football',
@@ -63,6 +67,10 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   /** The day asked for. Undefined lets the feed pick the nearest match day. */
   private day?: string;
   private refreshing = false;
+  /** YouTube videos by match id. Null when they did not load. */
+  private videos: Record<string, string> | null = null;
+  private videosAt = 0;
+  private loadVideos$ = new Subject<string | null>();
   private detailsAt = 0;
   private load$ = new Subject<{ quiet: boolean }>();
   private loadTables$ = new Subject<void>();
@@ -102,7 +110,13 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       this.picks.settle(this.league.slug, data.day, data.matches);
       this.loading = this.failed = false;
       this.updated = new Date();
+      this.checkVideos();
     });
+
+    this.loadVideos$.pipe(
+      switchMap(day => !day ? EMPTY : this.scores.getHighlights(this.league.slug, day).pipe(catchError(() => EMPTY))),
+      takeUntil(this.destroy$)
+    ).subscribe(videos => this.videos = videos);
 
     this.loadTables$.pipe(
       switchMap(() => this.scores.getTables(this.league.slug).pipe(
@@ -190,6 +204,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.clearMoments();
     this.closeDetails();
     this.data = null;
+    this.videos = null;
+    this.videosAt = 0;
+    this.loadVideos$.next(null);
     this.updated = null;
     this.loading = true;
     this.failed = false;
@@ -239,15 +256,19 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     return pick.result === 'won' ? `+${pick.points}` : pick.result === 'lost' ? 'Missed' : pick.result === 'void' ? 'Called off' : `${pick.points} to win`;
   }
 
-  /** A search inside the YouTube channel of the league or the home club, so only official videos come up. */
-  highlights(match: Match): { url: string; label: string } | null {
+  /** The match's own video, a note that it is not up yet, or a search inside an official channel. */
+  highlights(match: Match): { url?: string; label: string } | null {
     const { slug, channelId, matchHighlights, roundHighlights } = this.league;
     if (match.state !== 'post' || !match.hasScore) return null;
+    const video = this.videos?.[match.id];
+    if (video) return { url: `https://www.youtube.com/watch?v=${encodeURIComponent(video)}`, label: 'Watch highlights' };
+    // Old meetings come up first in a search, so do not offer one while the new video is still expected.
+    if (this.videos && slug === 'eng.1' && Date.now() - match.kickoff.getTime() < VIDEO_DUE_MS) return { label: 'Highlights not up yet' };
     const channel = matchHighlights ? channelId : slug === 'eng.1' ? CLUB_CHANNELS[match.home.id] ?? CLUB_CHANNELS[match.away.id] : undefined;
     const query = channel ? `${match.home.name} ${match.away.name} highlights` : roundHighlights;
     return query ? {
       url: `https://www.youtube.com/channel/${channel ?? channelId}/search?query=${encodeURIComponent(query)}`,
-      label: channel ? 'Watch highlights' : 'Watch goal round-ups'
+      label: channel ? 'Search for highlights' : 'Watch goal round-ups'
     } : null;
   }
 
@@ -309,6 +330,14 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   trackIndex(index: number): number { return index; }
 
   trackMatch(_: number, m: Match): string { return m.id; }
+
+  private checkVideos(): void {
+    const { slug, matchHighlights } = this.league;
+    const missing = this.data!.matches.some(m => m.state === 'post' && m.hasScore && !this.videos?.[m.id]);
+    if (!missing || !(slug === 'eng.1' || matchHighlights) || Date.now() - this.videosAt < VIDEOS_REFRESH_MS) return;
+    this.videosAt = Date.now();
+    this.loadVideos$.next(this.data!.day);
+  }
 
   private predictAll(): void {
     this.predictions = Object.fromEntries((this.data?.matches ?? []).map(m => [m.id, predict(m, this.tables)]));

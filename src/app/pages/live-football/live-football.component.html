@@ -92,7 +92,7 @@
               </p>
               <p class="meta mono" *ngIf="m.venue || m.usTv"><span *ngIf="m.venue">{{ m.venue }}</span><span *ngIf="m.usTv">US TV: {{ m.usTv }}</span></p>
               <div class="toggles mono">
-                <a *ngIf="highlights(m) as h" [href]="h.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ h.label }}</a>
+                <ng-container *ngIf="highlights(m) as h"><a *ngIf="h.url" [href]="h.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ h.label }}</a><span class="soon" *ngIf="!h.url">{{ h.label }}</span></ng-container>
                 <button *ngIf="m.hasScore" (click)="toggle(m, 'commentary')" [attr.aria-expanded]="openId === m.id && view === 'commentary'">
                   {{ m.state === 'in' ? 'Live commentary' : 'Commentary' }}<mat-icon>{{ openId === m.id && view === 'commentary' ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </button>

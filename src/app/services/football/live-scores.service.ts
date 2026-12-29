@@ -3,23 +3,8 @@ import { Injectable } from '@angular/core';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
+import { LEAGUES } from './leagues';
 import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
-
-export const LEAGUES: League[] = [
-  { slug: 'eng.1', feedId: '700', name: 'Premier League', channelId: 'UCG5qGWdu8nIRZqJ_GgDwQ-w', roundHighlights: 'every goal from matchweek', watchUrl: 'https://www.premierleague.com/en/media/broadcasters' },
-  { slug: 'uefa.champions', feedId: '775', name: 'Champions League', channelId: 'UCyGa1YEx9ST66rYrJTGIKOw', roundHighlights: 'every champions league goal from matchday', watchUrl: 'https://www.uefa.com/uefachampionsleague/news/0253-0d82037aaedd-f371c464f919-1000--where-to-watch-the-champions-league/' },
-  { slug: 'esp.1', feedId: '740', name: 'LaLiga', channelId: 'UCTv-XvfzLX3i4IGWAm4sbmA', matchHighlights: true, watchUrl: 'https://www.laliga.com/en-GB/where-to-watch-laliga-easports' },
-  { slug: 'ita.1', feedId: '730', name: 'Serie A', channelId: 'UCBJeMCIeLQos7wacox4hmLQ', matchHighlights: true },
-  { slug: 'ger.1', feedId: '720', name: 'Bundesliga', channelId: 'UC6UL29enLNe4mqwTfAyeNuw', matchHighlights: true },
-  { slug: 'fra.1', feedId: '710', name: 'Ligue 1', channelId: 'UCQsH5XtIc9hONE1BQjucM0g', matchHighlights: true, watchUrl: 'https://ligue1.com/en/broadcasters' },
-  { slug: 'usa.1', feedId: '770', name: 'MLS', channelId: 'UCSZbXT5TLLW_i-5W8FZpFsg', matchHighlights: true },
-  { slug: 'ksa.1', feedId: '21231', name: 'Saudi Pro League' },
-  { slug: 'afc.champions', feedId: '3902', name: 'AFC Champions League', channelId: 'UCnj0TjaM0wyxkAWW_nz8_1g', matchHighlights: true },
-  { slug: 'jpn.1', feedId: '750', name: 'J.League' },
-  { slug: 'chn.1', feedId: '8376', name: 'Chinese Super League' },
-  { slug: 'ind.1', feedId: '8316', name: 'Indian Super League' },
-  { slug: 'caf.champions', feedId: '2391', name: 'CAF Champions League' }
-];
 
 /** The feed's name for each match stat, and ours. */
 const STATS: [string, string, string?][] = [
@@ -58,6 +43,16 @@ export class LiveScoresService {
       const league = LEAGUES.find(l => l.feedId === /~l:(\d+)~/.exec(e.uid)?.[1]);
       return league && e.status.type.state !== 'post' ? [{ league, day: this.feedDay(e.date), match: this.toMatch(e) }] : [];
     })));
+  }
+
+  /** The YouTube video of each finished match on a day, by match id. Those without one yet are left out. */
+  getHighlights(league: string, day: string): Observable<Record<string, string>> {
+    return this.http.get<any>(`/api/highlights?league=${league}&day=${day}`, {
+      context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true)
+    }).pipe(map(d => {
+      if (!d?.videos) throw new Error('No highlights in the answer');
+      return d.videos;
+    }));
   }
 
   getDetails(league: string, matchId: string): Observable<MatchDetails> {
