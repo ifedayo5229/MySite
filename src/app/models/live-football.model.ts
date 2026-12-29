@@ -29,6 +29,17 @@ export interface Pick {
   choice: Outcome; points: number; result?: 'won' | 'lost' | 'void';
 }
 
+/** One month of a friends group. */
+export interface Board {
+  code: string; name: string;
+  /** "2027-01" */
+  month: string;
+  /** Best first. */
+  rows: { nick: string; points: number; right: number; settled: number }[];
+  /** Who won the month before. */
+  last?: { month: string; nick: string; points: number };
+}
+
 export interface MatchEvent {
   minute: string;
   text: string;

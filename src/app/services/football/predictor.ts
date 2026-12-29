@@ -39,6 +39,9 @@ export function predict(match: Match, tables: LeagueTable[]): Prediction | null 
   return { home: win / total, draw: draw / total, away: lose / total };
 }
 
+/** The points for getting a result right. A less likely one is worth more. */
+export function worth(chance: number): number { return Math.round(10 / Math.max(chance, 0.02)); }
+
 /** 0.92 after five defeats, 1.08 after five wins. */
 function form(team: MatchTeam): number {
   if (!team.form) return 1;

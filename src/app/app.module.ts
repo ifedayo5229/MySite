@@ -45,6 +45,7 @@ import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
 import { MyClubComponent } from './pages/live-football/my-club/my-club.component';
+import { LeaderboardComponent } from './pages/live-football/leaderboard/leaderboard.component';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -96,6 +97,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     TechNewsComponent,
     LiveFootballComponent,
     MyClubComponent,
+    LeaderboardComponent,
     // Hub
     CodeRainComponent,
     BootSequenceComponent,
