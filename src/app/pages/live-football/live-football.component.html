@@ -212,6 +212,15 @@
               <span>{{ k.home }} v {{ k.away }}<b>{{ outcomeName(k, k.choice) }}</b></span><span class="mono">{{ pickStatus(k) }}</span>
             </li>
           </ul>
+          <details class="rules">
+            <summary>How it works</summary>
+            <ul>
+              <li>Before kick-off, pick a home win, a draw or an away win.</li>
+              <li>A right pick earns the points shown on it. A less likely result is worth more.</li>
+              <li>A wrong pick costs nothing, and matches that are called off do not count.</li>
+              <li>You can change a pick, or select it again to remove it, until kick-off.</li>
+            </ul>
+          </details>
           <p class="source">{{ picks.picks.length ? '' : 'Pick a result on any match that has not started. ' }}It is free, with no money involved, and these stay in this browser. Join a group below to play against friends.</p>
         </section>
         <app-leaderboard (joined)="sendWaiting()"></app-leaderboard>

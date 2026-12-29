@@ -44,12 +44,16 @@ export class GoalAlertsService {
     }
   }
 
-  private notify(title: string, body: string, tag: string): void {
+  private async notify(title: string, body: string, tag: string): Promise<void> {
     if (this.soundOnly) return;
+    const options = { body, tag: `${tag}-${Date.now()}`, icon: '/assets/app/football-192.png', silent: true };
     try {
-      const note = new Notification(title, { body, tag: `${tag}-${Date.now()}`, icon: 'favicon.ico', silent: true });
+      // Phones only allow notifications from the site's service worker.
+      const worker = await navigator.serviceWorker?.getRegistration();
+      if (worker?.active) return await worker.showNotification(title, options);
+      const note = new Notification(title, options);
       note.onclick = () => { window.focus(); note.close(); };
-    } catch { /* Chrome on Android only allows notifications from a service worker. */ }
+    } catch { /* The sound still plays. */ }
   }
 
   private wakeAudio(): void {

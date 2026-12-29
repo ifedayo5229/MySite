@@ -30,7 +30,7 @@
         <tbody><tr *ngFor="let r of b.rows; let i = index"><td class="mono">{{ i + 1 }}</td><th scope="row">{{ r.nick }}<small>{{ r.settled ? r.right + ' right from ' + r.settled : 'No results yet' }}</small></th><td><strong>{{ r.points }}</strong></td></tr></tbody>
       </table>
       <p *ngIf="b.last as w">{{ w.nick }} won {{ w.month + '-01' | date: 'MMMM' }} with {{ w.points }} points.</p>
-      <p class="source">Picks for matches that have not started count here. All picks and points are deleted on {{ startsAfresh | date: 'd MMMM' }} and everyone starts again.</p>
+      <p class="source">Picks for matches that have not started count here. Everyone starts again from zero on {{ startsAfresh | date: 'd MMMM' }}, and the old picks and points are deleted.</p>
     </ng-container>
     <button class="btn plain" *ngIf="!group.board && !busy" (click)="refresh()">Try again</button>
     <details>

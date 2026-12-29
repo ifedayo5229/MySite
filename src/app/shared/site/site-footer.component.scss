@@ -1,0 +1,16 @@
+:host { display: block; margin-top: auto; background: var(--deep); color: var(--deep-muted); font-family: var(--mono); font-size: 14px; }
+.wrap { padding-block: 24px; }
+.bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+a { padding: 10px 0; color: var(--deep-ink); &:hover { text-decoration: underline; text-underline-offset: 4px; } }
+.extra { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.extra button, .send { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1px solid var(--deep-muted); border-radius: 10px; color: var(--deep-ink); font: inherit;
+  &:hover:not(:disabled), &[aria-expanded='true'] { background: var(--deep-ink); color: var(--deep); }
+  mat-icon { width: 20px; height: 20px; font-size: 20px; } }
+.how { margin-bottom: 20px; line-height: 1.5; color: var(--deep-ink); }
+form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 720px; margin-bottom: 28px; }
+.full, form .how { grid-column: 1 / -1; }
+.send { justify-self: start; }
+label { display: grid; align-content: end; gap: 6px; }
+input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--deep-muted); border-radius: 10px; background: var(--deep-card); color: var(--deep-ink); font: inherit; font-size: 16px; resize: vertical; }
+@media (max-width: 600px) { form { grid-template-columns: minmax(0, 1fr); } }

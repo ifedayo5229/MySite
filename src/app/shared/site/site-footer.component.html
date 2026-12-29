@@ -1,0 +1,28 @@
+<div class="wrap">
+  <section class="extra" aria-label="Suggestions and app">
+    <button (click)="toggle()" [attr.aria-expanded]="open"><mat-icon>lightbulb</mat-icon>What should I add?</button>
+    <button *ngIf="!app.installed" (click)="install()"><mat-icon>install_mobile</mat-icon>{{ app.football ? 'Install the football app' : 'Install this site' }}</button>
+  </section>
+  <p class="how" *ngIf="howTo" role="status">Open your browser's menu and choose Install or Add to Home Screen. On an iPhone, use the Share button in Safari.</p>
+
+  <ng-container *ngIf="open">
+    <p class="how" *ngIf="state === 'sent'" role="status">Thank you. Your suggestion was sent.</p>
+    <form *ngIf="state !== 'sent'" (submit)="send($event)">
+      <label class="full">What would you like to see here?<textarea name="message" required maxlength="2000" rows="4"></textarea></label>
+      <label>Name (optional)<input name="name" maxlength="60" autocomplete="name"></label>
+      <label>Email, if you want a reply (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+      <button class="send" type="submit" [disabled]="state === 'sending'">{{ state === 'sending' ? 'Sending' : 'Send suggestion' }}</button>
+      <p class="how" *ngIf="state === 'failed'" role="alert">Your suggestion was not sent. Please try again, or email me with the link below.</p>
+    </form>
+  </ng-container>
+
+  <div class="bottom">
+    <p>Ifedayo Ademodi, full stack software engineer</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ifedayo5229?tab=repositories" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/oluwaseun-ifedayo-ademodi-6268a6146/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="mailto:ademodiseun@gmail.com">Email</a>
+      <a href="assets/resume/Ifedayo-Ademodi's-cv.pdf" target="_blank" rel="noopener">CV</a>
+    </nav>
+  </div>
+</div>
