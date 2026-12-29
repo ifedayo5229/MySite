@@ -1,10 +1,12 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, timer } from 'rxjs';
+import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, of, timer } from 'rxjs';
 import { catchError, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
-import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow } from '../../models/live-football.model';
+import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow, TopPlayers } from '../../models/live-football.model';
 import { LEAGUES, LiveScoresService } from '../../services/football/live-scores.service';
+import { GoalAlertsService } from '../../services/football/goal-alerts.service';
 import { InjuriesService } from '../../services/football/injuries.service';
+import { MyClubService } from '../../services/football/my-club.service';
 import { PicksService } from '../../services/football/picks.service';
 import { predict } from '../../services/football/predictor';
 
@@ -40,6 +42,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   clubInjuries$: Observable<{ news: InjuryNews | null }> | null = null;
   /** Home then away, for the open match card. */
   matchInjuries$: Observable<(InjuryNews | null)[]> | null = null;
+  /** Null when they did not load. */
+  topPlayers$: Observable<{ list: TopPlayers | null }> | null = null;
+  topBy: 'goals' | 'assists' = 'goals';
   /** The picked club's chances in its next match. */
   clubChances: { win: number; draw: number; lose: number } | null = null;
   /** The goal now showing on each match card, by match id. */
@@ -64,7 +69,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private momentTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  constructor(public picks: PicksService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
+  constructor(public picks: PicksService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
 
   ngOnInit(): void {
     // switchMap drops the answer for a league or day that the visitor has already left.
@@ -76,7 +81,11 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe(data => {
       // Null after a change of league or day, so only a goal scored while the visitor watches counts.
-      if (this.data) this.findGoals(this.data.matches, data.matches);
+      if (this.data) {
+        this.findGoals(this.data.matches, data.matches);
+        // With a club to follow, the strip at the top gives the alerts, for that club only.
+        if (!this.mine.club) data.matches.forEach(m => this.alerts.check(this.data!.matches.find(x => x.id === m.id), m));
+      }
       if (Date.now() - this.detailsAt >= DETAILS_REFRESH_MS && this.data?.matches.some(m => m.id === this.openId && m.state === 'in')) {
         this.detailsAt = Date.now();
         this.loadDetails$.next(this.openId);
@@ -132,12 +141,12 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     // Refreshing stops while the tab is hidden, so catch up as soon as the visitor is back.
     merge(timer(REFRESH_MS, REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(takeUntil(this.destroy$)).subscribe(() => {
       // On a slow connection, let the last request finish instead of replacing it.
-      if (document.hidden || this.loading || this.refreshing || !this.needsRefresh()) return;
+      if ((document.hidden && (!this.alerts.on || this.mine.club)) || this.loading || this.refreshing || !this.needsRefresh()) return;
       this.refreshing = true;
       this.load$.next({ quiet: true });
     });
 
-    this.pickLeague(this.league);
+    this.pickLeague(LEAGUES.find(l => l.slug === this.mine.club?.league) ?? this.league);
   }
 
   ngOnDestroy(): void {
@@ -146,9 +155,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  pickLeague(league: League): void {
+  pickLeague(league: League, day?: string): void {
     this.league = league;
-    this.day = undefined;
+    this.day = day;
     this.tables = [];
     this.pickClub(null);
     this.tablesFailed = false;
@@ -156,6 +165,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.video = league.channelId
       ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/videoseries?list=UULF${league.channelId.slice(2)}`)
       : null;
+    this.topPlayers$ = this.scores.getTopPlayers(league.slug).pipe(map(list => ({ list })), catchError(() => of({ list: null })));
     this.reload();
     this.loadTables$.next();
   }
@@ -219,6 +229,11 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.club = this.clubChances = null;
     this.clubFailed = false;
     this.loadClub$.next(this.clubId);
+  }
+
+  followClub(row: TableRow): void {
+    this.mine.set(this.mine.club?.id === row.id ? null : { id: row.id, name: row.team, logo: row.logo, league: this.league.slug });
+    if (this.data) this.data.matches = this.liveFirst(this.data.matches);
   }
 
   verdict(team: string): string {
@@ -326,9 +341,12 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     return !!this.data?.matches.some(m => m.state === 'in' || (m.state === 'pre' && m.kickoff.getTime() <= Date.now()));
   }
 
+  /** The followed club first, then live matches. */
   private liveFirst(matches: Match[]): Match[] {
     const order = { in: 0, pre: 1, post: 2 };
-    return [...matches].sort((a, b) => order[a.state] - order[b.state] || a.kickoff.getTime() - b.kickoff.getTime());
+    const club = this.mine.club?.id;
+    const others = (m: Match) => +!(club && [m.home.id, m.away.id].includes(club));
+    return [...matches].sort((a, b) => others(a) - others(b) || order[a.state] - order[b.state] || a.kickoff.getTime() - b.kickoff.getTime());
   }
 
   private shift(days: number): string | undefined {

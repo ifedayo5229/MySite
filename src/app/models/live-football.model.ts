@@ -61,6 +61,19 @@ export interface Match {
   progress: number;
 }
 
+/** The club a visitor follows. */
+export interface MyClub { id: string; name: string; logo?: string;
+  /** The league tab it was picked from. */
+  league: string;
+}
+
+/** A followed club's next or current match. */
+export interface ClubMatch { league: string; competition: string; day: string; match: Match; }
+
+export interface Scorer { name: string; team: string; teamId: string; total: number; played: number; }
+
+export interface TopPlayers { goals: Scorer[]; assists: Scorer[]; }
+
 export interface CommentaryLine { minute: string; text: string; goal: boolean; }
 
 export interface Player { name: string; number: string; position: string; cameOn: boolean; wentOff: boolean; }

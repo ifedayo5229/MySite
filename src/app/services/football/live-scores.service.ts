@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
-import { BookmakerOdds, ClubReport, ClubResult, League, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, TableRow } from '../../models/live-football.model';
+import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
 
 export const LEAGUES: League[] = [
   { slug: 'eng.1', name: 'Premier League', channelId: 'UCG5qGWdu8nIRZqJ_GgDwQ-w', roundHighlights: 'every goal from matchweek', watchUrl: 'https://www.premierleague.com/en/media/broadcasters' },
@@ -81,9 +81,8 @@ export class LiveScoresService {
     const next$ = this.http.get<any>(`${schedule}?fixture=true`).pipe(switchMap(d => {
       const fixture = this.byDate(d.events)[0];
       if (!fixture) return of(null);
-      // The feed files matches under the date in New York. The full match has the form and odds that a fixture lacks.
-      const day = new Date(fixture.date).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-      return this.getMatches(league, day, true).pipe(map(m => m.matches.find(x => x.id === fixture.id) ?? null));
+      // The full match has the form and odds that a fixture lacks.
+      return this.getMatches(league, this.feedDay(fixture.date), true).pipe(map(m => m.matches.find(x => x.id === fixture.id) ?? null));
     }));
     const past$ = this.http.get<any>(schedule).pipe(switchMap(d => {
       const results = this.byDate(d.events)
@@ -100,6 +99,30 @@ export class LiveScoresService {
       }));
     }));
     return forkJoin([next$, past$]).pipe(map(([next, past]) => ({ next, ...past })));
+  }
+
+  /** The club's next or current match in any competition, cups included. */
+  getNextMatch(teamId: string): Observable<ClubMatch | null> {
+    return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/all/teams/${teamId}/schedule?fixture=true`).pipe(switchMap(d => {
+      const fixture = this.byDate(d.events)[0];
+      const league = fixture?.league?.slug;
+      if (!league) return of(null);
+      const day = this.feedDay(fixture.date);
+      return this.getMatches(league, day, true).pipe(map(m => {
+        const match = m.matches.find(x => x.id === fixture.id);
+        return match ? { league, day, match, competition: fixture.season?.displayName ?? '' } : null;
+      }));
+    }));
+  }
+
+  getTopPlayers(league: string): Observable<TopPlayers> {
+    return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/statistics`).pipe(map(d => {
+      const top = (name: string): Scorer[] => (d.stats?.find((s: any) => s.name === name)?.leaders ?? []).slice(0, 10).map((l: any) => ({
+        name: l.athlete.displayName, team: l.athlete.team?.displayName ?? '', teamId: l.athlete.team?.id ?? '', total: l.value,
+        played: l.athlete.statistics?.find((s: any) => s.name === 'appearances')?.value ?? 0
+      }));
+      return { goals: top('goalsLeaders'), assists: top('assistsLeaders') };
+    }));
   }
 
   getTables(league: string): Observable<LeagueTable[]> {
@@ -135,6 +158,11 @@ export class LiveScoresService {
 
   private toTeam(c: any): MatchTeam {
     return { id: c.team.id, name: c.team.displayName, logo: c.team.logo, score: c.score, winner: !!c.winner, form: c.form };
+  }
+
+  /** The feed files matches under the date in New York. */
+  private feedDay(date: string): string {
+    return new Date(date).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   }
 
   private byDate(events: any[] = []): any[] {

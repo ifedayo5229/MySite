@@ -1,0 +1,36 @@
+<section class="strip" aria-label="My club" [class.playing]="next?.match?.state === 'in'">
+  <ng-container *ngIf="mine.club as club; else choose">
+    <img *ngIf="club.logo" [src]="club.logo" alt="" width="48" height="48">
+    <div class="about">
+      <h2>{{ club.name }}</h2>
+      <p *ngIf="state === 'loading'" role="status">Finding the next match</p>
+      <p *ngIf="state === 'failed'" role="alert">The next match did not load. <button class="link" (click)="load()">Try again</button></p>
+      <p *ngIf="state === 'ready' && !next">No next match is listed yet.</p>
+      <ng-container *ngIf="next as n">
+        <p class="match">
+          {{ n.match.home.name }} <b class="mono">{{ n.match.hasScore ? n.match.home.score + ' - ' + n.match.away.score : 'v' }}</b> {{ n.match.away.name }}
+        </p>
+        <p class="when mono"><span class="now" *ngIf="n.match.state !== 'pre'">{{ n.match.status }}</span><span *ngIf="n.match.state === 'pre'">{{ n.match.kickoff | date: 'EEE d MMM, HH:mm' }}</span><span>{{ n.competition }}</span></p>
+      </ng-container>
+    </div>
+  </ng-container>
+  <ng-template #choose>
+    <div class="about">
+      <h2>Follow your club</h2>
+      <p>Its next match stays here, in every competition.</p>
+    </div>
+    <select *ngIf="tables.length" #pick (change)="follow(pick.value)" aria-label="Choose a club to follow">
+      <option value="">Choose a club</option>
+      <optgroup *ngFor="let t of tables" [label]="t.name"><option *ngFor="let r of t.rows" [value]="r.id">{{ r.team }}</option></optgroup>
+    </select>
+  </ng-template>
+
+  <div class="actions">
+    <button class="alert" (click)="alerts.toggle()" [attr.aria-pressed]="alerts.on"><mat-icon>{{ alerts.on ? 'notifications_active' : 'notifications_none' }}</mat-icon>Goal alerts {{ alerts.on ? 'on' : 'off' }}</button>
+    <button class="link" *ngIf="next && tab as league" (click)="see.emit({ league: league, day: next.day })">See the match</button>
+    <button class="link" *ngIf="mine.club" (click)="mine.set(null)">Change club</button>
+  </div>
+  <p class="how" *ngIf="alerts.on">
+    {{ mine.club ? 'You will hear every goal in this club\'s matches' : 'You will hear every goal in the matches below' }} while this page stays open{{ alerts.soundOnly ? '. This browser is not showing notifications, so there is only a sound.' : ', even in another tab.' }}
+  </p>
+</section>

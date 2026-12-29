@@ -9,6 +9,8 @@
       <button *ngFor="let l of leagues" (click)="pickLeague(l)" [attr.aria-pressed]="l === league">{{ l.name }}</button>
     </div>
 
+    <app-my-club [league]="league" [tables]="tables" (see)="pickLeague($event.league, $event.day)"></app-my-club>
+
     <div class="columns">
       <div class="main">
         <section aria-label="Matches">
@@ -149,7 +151,7 @@
               </tr></thead>
               <tbody>
                 <ng-container *ngFor="let r of t.rows">
-                <tr>
+                <tr [class.followed]="mine.club?.id === r.id">
                   <td>{{ r.rank }}</td>
                   <th scope="row" class="club"><img *ngIf="r.logo" [src]="r.logo" alt="" width="22" height="22" loading="lazy"><button (click)="pickClub(r)" [attr.aria-expanded]="clubId === r.id">{{ r.team }}<small *ngIf="r.note">{{ r.note }}</small></button></th>
                   <td>{{ r.played }}</td><td class="wide">{{ r.won }}</td><td class="wide">{{ r.drawn }}</td><td class="wide">{{ r.lost }}</td>
@@ -157,6 +159,7 @@
                 </tr>
                 <tr *ngIf="clubId === r.id">
                   <td colspan="8" class="club-report">
+                    <button class="follow mono" (click)="followClub(r)" [attr.aria-pressed]="mine.club?.id === r.id"><mat-icon>{{ mine.club?.id === r.id ? 'star' : 'star_border' }}</mat-icon>{{ mine.club?.id === r.id ? 'Following' : 'Follow this club' }}</button>
                     <p *ngIf="!club && !clubFailed" role="status">Loading {{ r.team }}</p>
                     <p *ngIf="clubFailed" role="alert">This did not load. Select the club again to close it, then once more to retry.</p>
                     <ng-container *ngIf="club as c">
@@ -210,6 +213,21 @@
           </ul>
           <p class="source">{{ picks.picks.length ? '' : 'Pick a result on any match that has not started. ' }}It is free, with no money involved, and your picks stay in this browser.</p>
         </section>
+        <ng-container *ngIf="topPlayers$ | async as top">
+          <section class="box" *ngIf="!top.list || top.list.goals.length">
+            <h2>Top players</h2>
+            <p *ngIf="!top.list">These did not load.</p>
+            <ng-container *ngIf="top.list as list">
+              <div class="swap" role="group" aria-label="Order by">
+                <button (click)="topBy = 'goals'" [attr.aria-pressed]="topBy === 'goals'">Goals</button>
+                <button (click)="topBy = 'assists'" [attr.aria-pressed]="topBy === 'assists'">Assists</button>
+              </div>
+              <ol class="mine">
+                <li *ngFor="let p of list[topBy]" [class.right]="mine.club?.id === p.teamId"><span><b>{{ p.name }}</b>{{ p.team }}</span><span class="mono"><strong>{{ p.total }}</strong> in {{ p.played }} games</span></li>
+              </ol>
+            </ng-container>
+          </section>
+        </ng-container>
         <section class="box" *ngIf="video">
           <h2>Official videos</h2>
           <iframe [src]="video" [title]="league.name + ' official videos'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
