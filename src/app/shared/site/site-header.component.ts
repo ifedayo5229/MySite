@@ -6,11 +6,11 @@ import { ThemeService } from '../../services/theme/theme.service';
   selector: 'app-site-header',
   template: `
     <div class="wrap row">
-      <a class="me" routerLink="/" aria-label="Modilabs, home">
+      <a class="me" [class.alone]="app.inApp" [routerLink]="app.inApp ? '/football' : '/'" aria-label="Modilabs, home">
         <img [src]="app.football ? '/assets/app/football-192.png' : '/assets/app/site-192.png'" alt="" width="40" height="40">
         <span>MODILABS</span>
       </a>
-      <nav id="site-nav" [class.open]="open" (click)="open = false" aria-label="Main">
+      <nav *ngIf="!app.inApp" id="site-nav" [class.open]="open" (click)="open = false" aria-label="Main">
         <a routerLink="/" fragment="projects">Work</a>
         <a routerLink="/" fragment="about">About</a>
         <a routerLink="/" fragment="experience">Experience</a>
@@ -22,8 +22,8 @@ import { ThemeService } from '../../services/theme/theme.service';
       <button class="icon" (click)="theme.toggle()" [attr.aria-label]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'">
         <mat-icon>{{ theme.isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
-      <a class="btn primary" routerLink="/" fragment="contact">Contact me</a>
-      <button class="icon menu" (click)="open = !open" [attr.aria-expanded]="open" aria-controls="site-nav" [attr.aria-label]="open ? 'Close menu' : 'Open menu'">
+      <a *ngIf="!app.inApp" class="btn primary" routerLink="/" fragment="contact">Contact me</a>
+      <button *ngIf="!app.inApp" class="icon menu" (click)="open = !open" [attr.aria-expanded]="open" aria-controls="site-nav" [attr.aria-label]="open ? 'Close menu' : 'Open menu'">
         <mat-icon>{{ open ? 'close' : 'menu' }}</mat-icon>
       </button>
     </div>

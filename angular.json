@@ -31,7 +31,8 @@
               "src/_redirects",
               "src/sw.js",
               "src/site.webmanifest",
-              "src/football.webmanifest"
+              "src/football.webmanifest",
+              { "glob": "**/*", "input": "src/.well-known", "output": "/.well-known" }
             ],
             "styles": [
               "src/custom-theme.scss",

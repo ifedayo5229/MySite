@@ -6,6 +6,7 @@ nav { display: flex; gap: 4px; margin: 0 auto; font-family: var(--mono); font-si
   a { padding: 10px 12px; &:hover, &.on { color: var(--accent-text); } &.on { text-decoration: underline; text-underline-offset: 6px; } } }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; &:hover { background: var(--bg); } }
 .menu { display: none; }
+.alone { margin-right: auto; }
 
 @media (max-width: 1080px) {
   .row { height: 64px; gap: 4px; }

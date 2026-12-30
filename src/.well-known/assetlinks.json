@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ng.com.modilabs.football",
+      "sha256_cert_fingerprints": [
+        "5E:53:44:06:27:19:06:CA:C2:89:11:9E:59:24:F5:01:4D:D6:0D:F2:11:E7:99:D1:DB:4C:4F:CC:34:2A:7B:55"
+      ]
+    }
+  }
+]

@@ -9,9 +9,13 @@ interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Pro
 @Injectable({ providedIn: 'root' })
 export class InstallService {
   football = false;
+  /** True inside the Android app, which shows only football. It opens the site with app=android. */
+  readonly inApp: boolean;
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
+    if (new URLSearchParams(location.search).get('app') === 'android') sessionStorage.setItem('app', 'android');
+    this.inApp = sessionStorage.getItem('app') === 'android';
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       this.prompt = e as InstallPrompt;
@@ -20,11 +24,15 @@ export class InstallService {
   }
 
   start(): void {
-    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe(e => this.describe(/^\/football\b/.test(e.urlAfterRedirects)));
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe(e => {
+      const football = /^\/football\b/.test(e.urlAfterRedirects);
+      this.describe(football);
+      if (this.inApp && !football) this.router.navigateByUrl('/football', { replaceUrl: true });
+    });
     if (!isDevMode() && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* The site works without it. */ });
   }
 
-  get installed(): boolean { return matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone; }
+  get installed(): boolean { return this.inApp || matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone; }
 
   /** Opens the browser's own question. Gives false when the browser has none, and the visitor needs its menu instead. */
   async ask(): Promise<boolean> {
