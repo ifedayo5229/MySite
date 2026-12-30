@@ -16,6 +16,8 @@ export interface League {
 export interface MatchTeam { id: string; name: string; logo?: string; score: string; winner: boolean;
   /** Last five results, such as "WWDLW". */
   form?: string;
+  /** Finished games in the league. Missing for cup ties. */
+  games?: number;
 }
 
 export type Outcome = 'home' | 'draw' | 'away';
@@ -146,6 +148,10 @@ export interface TableRow {
   id: string; games: number; scored: number; conceded: number;
   rank: number; team: string; logo?: string; note?: string;
   played: string; won: string; drawn: string; lost: string; goalDifference: string; points: string;
+  /** Set while the row counts a match that the feed's own table does not have yet. The team's own goals come first. */
+  now?: { score: string; playing: boolean; result: 'winning' | 'drawing' | 'losing' };
+  /** Places gained since that match began. Below zero for places lost. */
+  moved?: number;
 }
 
 export interface LeagueTable { name: string; rows: TableRow[]; }

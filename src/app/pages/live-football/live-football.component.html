@@ -143,9 +143,9 @@
 
         <section class="tables" aria-label="Tables">
           <p *ngIf="tablesFailed">The table did not load.</p>
-          <div class="standings" *ngFor="let t of tables">
+          <div class="standings" *ngFor="let t of liveTables; trackBy: trackIndex">
             <table>
-              <caption>{{ t.name }}<small>Select a club to see its chances in the next match.</small></caption>
+              <caption>{{ t.name }}<span class="on-air" *ngIf="playing(t) as n">Live, with {{ n }} {{ n === 1 ? 'match' : 'matches' }} being played</span><small>Select a club to see its chances in the next match.</small></caption>
               <thead><tr>
                 <th scope="col"><abbr title="Position">#</abbr></th><th scope="col" class="club">Team</th>
                 <th scope="col"><abbr title="Played">P</abbr></th><th scope="col" class="wide"><abbr title="Won">W</abbr></th>
@@ -153,10 +153,10 @@
                 <th scope="col"><abbr title="Goal difference">GD</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th>
               </tr></thead>
               <tbody>
-                <ng-container *ngFor="let r of t.rows">
+                <ng-container *ngFor="let r of t.rows; trackBy: trackRow">
                 <tr [class.followed]="mine.club?.id === r.id">
-                  <td>{{ r.rank }}</td>
-                  <th scope="row" class="club"><img *ngIf="r.logo" [src]="r.logo" alt="" width="22" height="22" loading="lazy"><button (click)="pickClub(r)" [attr.aria-expanded]="clubId === r.id">{{ r.team }}<small *ngIf="r.note">{{ r.note }}</small></button></th>
+                  <td>{{ r.rank }}<span *ngIf="r.moved" class="moved" [class.up]="r.moved > 0" role="img" [attr.aria-label]="(r.moved > 0 ? 'up ' : 'down ') + (r.moved > 0 ? r.moved : -r.moved)">{{ r.moved > 0 ? '▲' + r.moved : '▼' + -r.moved }}</span></td>
+                  <th scope="row" class="club"><img *ngIf="r.logo" [src]="r.logo" alt="" width="22" height="22" loading="lazy"><button (click)="pickClub(r)" [attr.aria-expanded]="clubId === r.id">{{ r.team }}<span *ngIf="r.now as w" class="now" [class.playing]="w.playing"><span class="cdk-visually-hidden">{{ w.playing ? w.result : 'finished' }} </span>{{ w.score }}{{ w.playing ? '' : ' FT' }}</span><small *ngIf="r.note">{{ r.note }}</small></button></th>
                   <td>{{ r.played }}</td><td class="wide">{{ r.won }}</td><td class="wide">{{ r.drawn }}</td><td class="wide">{{ r.lost }}</td>
                   <td>{{ r.goalDifference }}</td><td><strong>{{ r.points }}</strong></td>
                 </tr>
@@ -252,7 +252,7 @@
           <p>The rights differ by country. The league lists its official broadcasters.</p>
           <a class="btn primary" [href]="league.watchUrl" target="_blank" rel="noopener">Find your broadcaster</a>
         </section>
-        <p class="source">Scores, tables and odds come from ESPN. Injury news comes from Fantasy Premier League for Premier League clubs, and from ESPN headlines for the rest. Kick-off times are in your local time. Win chances are this site's own estimates, from goals this season, the last five results and home advantage. They do not count injuries, line-ups or red cards, so do not bet on them.</p>
+        <p class="source">Scores, tables and odds come from ESPN. Injury news comes from Fantasy Premier League for Premier League clubs, and from ESPN headlines for the rest. The table counts matches still being played, and puts clubs level on points in order of goal difference. Kick-off times are in your local time. Win chances are this site's own estimates, from goals this season, the last five results and home advantage. They do not count injuries, line-ups or red cards, so do not bet on them.</p>
       </aside>
     </div>
   </main>

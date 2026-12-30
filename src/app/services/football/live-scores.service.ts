@@ -130,8 +130,10 @@ export class LiveScoresService {
     }));
   }
 
-  getTables(league: string): Observable<LeagueTable[]> {
-    return this.http.get<any>(`${this.BASE}/v2/sports/soccer/${league}/standings`).pipe(
+  getTables(league: string, quiet = false): Observable<LeagueTable[]> {
+    return this.http.get<any>(`${this.BASE}/v2/sports/soccer/${league}/standings`, {
+      context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, quiet)
+    }).pipe(
       map(d => (d.children ?? []).map((c: any) => ({
         name: c.name,
         rows: (c.standings?.entries ?? []).map((e: any) => this.toRow(e)).sort((a: TableRow, b: TableRow) => a.rank - b.rank)
@@ -162,7 +164,12 @@ export class LiveScoresService {
   }
 
   private toTeam(c: any): MatchTeam {
-    return { id: c.team.id, name: c.team.displayName, logo: c.team.logo, score: c.score, winner: !!c.winner, form: c.form };
+    return { id: c.team.id, name: c.team.displayName, logo: c.team.logo, score: c.score, winner: !!c.winner, form: c.form, games: this.toGames(c.records) };
+  }
+
+  /** "5-1-11" is 17 games. */
+  private toGames(records: any[] = []): number | undefined {
+    return records.find(r => r.type === 'total')?.summary?.split('-').reduce((n: number, x: string) => n + +x, 0);
   }
 
   /** The feed files matches under the date in New York. */

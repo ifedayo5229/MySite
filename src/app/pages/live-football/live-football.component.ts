@@ -11,9 +11,15 @@ import { InjuriesService } from '../../services/football/injuries.service';
 import { MyClubService } from '../../services/football/my-club.service';
 import { LeaderboardService } from '../../services/football/leaderboard.service';
 import { PicksService } from '../../services/football/picks.service';
+import { Counted, liveTables } from '../../services/football/live-table';
 import { predict, worth } from '../../services/football/predictor';
 
 const REFRESH_MS = 10_000;
+/** How often to look at today's scores for the table while another day is open, and at the feed's own table. */
+const TODAY_REFRESH_MS = 20_000;
+const TABLES_REFRESH_MS = 60_000;
+/** The feed can take several minutes after full time to add a result to its table. */
+const SETTLING_MS = 3 * 60 * 60_000;
 /** Commentary and stats are a much bigger download than the scores. */
 const DETAILS_REFRESH_MS = 30_000;
 /** A live goal stays up past the next refresh, because the scorer's name can arrive after the score. */
@@ -32,7 +38,10 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   readonly leagues = LEAGUES;
   league: League = LEAGUES[0];
   data: MatchDay | null = null;
+  /** As the feed gives them. */
   tables: LeagueTable[] = [];
+  /** With the matches being played counted in. */
+  liveTables: LeagueTable[] = [];
   video: SafeResourceUrl | null = null;
   loading = false;
   failed = false;
@@ -73,7 +82,13 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private loadVideos$ = new Subject<string | null>();
   private detailsAt = 0;
   private load$ = new Subject<{ quiet: boolean }>();
-  private loadTables$ = new Subject<void>();
+  private loadTables$ = new Subject<{ quiet: boolean }>();
+  /** The league's current match day, which the table needs whichever day is open. */
+  private today: MatchDay | null = null;
+  private counted: Counted = {};
+  private todayAt = 0;
+  private tablesAt = 0;
+  private loadToday$ = new Subject<boolean>();
   private loadClub$ = new Subject<string | null>();
   private loadDetails$ = new Subject<string | null>();
   private destroy$ = new Subject<void>();
@@ -104,6 +119,8 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
         this.detailsAt = Date.now();
         this.loadDetails$.next(this.openId);
       }
+      // Without a day, the feed answered with the current one.
+      if (!this.day || data.day === this.today?.day) this.setToday(data);
       this.data = { ...data, matches: this.liveFirst(data.matches) };
       this.day = data.day;
       this.predictAll();
@@ -119,13 +136,24 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     ).subscribe(videos => this.videos = videos);
 
     this.loadTables$.pipe(
-      switchMap(() => this.scores.getTables(this.league.slug).pipe(
-        catchError(() => { this.tablesFailed = true; return EMPTY; })
+      switchMap(({ quiet }) => this.scores.getTables(this.league.slug, quiet).pipe(
+        catchError(() => { this.tablesFailed = !this.tables.length; return EMPTY; })
       )),
       takeUntil(this.destroy$)
     ).subscribe(tables => {
       this.tables = tables;
+      this.tablesFailed = false;
+      this.countLive();
       this.predictAll();
+    });
+
+    this.loadToday$.pipe(
+      switchMap(go => !go ? EMPTY : this.scores.getMatches(this.league.slug, undefined, true).pipe(catchError(() => EMPTY))),
+      takeUntil(this.destroy$)
+    ).subscribe(today => this.setToday(today));
+
+    merge(timer(TODAY_REFRESH_MS, TODAY_REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(takeUntil(this.destroy$)).subscribe(() => {
+      if (!document.hidden) this.refreshTable();
     });
 
     // Picks from other leagues and days that have been played since the last visit.
@@ -188,7 +216,12 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   pickLeague(league: League, day?: string): void {
     this.league = league;
     this.day = day;
-    this.tables = [];
+    this.tables = this.liveTables = [];
+    this.today = null;
+    this.counted = {};
+    this.todayAt = this.tablesAt = Date.now();
+    // The page's own request covers today, unless it opens on another day.
+    this.loadToday$.next(!!day);
     this.pickClub(null);
     this.tablesFailed = false;
     // A channel's full-length uploads are a playlist: its id with UULF in place of UC.
@@ -197,7 +230,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       : null;
     this.topPlayers$ = this.scores.getTopPlayers(league.slug).pipe(map(list => ({ list })), catchError(() => of({ list: null })));
     this.reload();
-    this.loadTables$.next();
+    this.loadTables$.next({ quiet: false });
   }
 
   reload(): void {
@@ -293,6 +326,12 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     return c.win > c.lose ? `${team} are more likely to win` : `${team} are more likely to lose`;
   }
 
+  /** How many matches in progress the table counts. */
+  playing(table: LeagueTable): number {
+    const teams = table.rows.filter(r => r.now?.playing).map(r => r.id);
+    return (this.today?.matches ?? []).filter(m => teams.includes(m.home.id) || teams.includes(m.away.id)).length;
+  }
+
   perGame(goals: number, row: TableRow): number { return row.games ? goals / row.games : 0; }
 
   /** Selecting the open part again closes it. */
@@ -331,12 +370,41 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
 
   trackMatch(_: number, m: Match): string { return m.id; }
 
+  trackRow(_: number, r: TableRow): string { return r.id; }
+
   private checkVideos(): void {
     const { slug, matchHighlights } = this.league;
     const missing = this.data!.matches.some(m => m.state === 'post' && m.hasScore && !this.videos?.[m.id]);
     if (!missing || !(slug === 'eng.1' || matchHighlights) || Date.now() - this.videosAt < VIDEOS_REFRESH_MS) return;
     this.videosAt = Date.now();
     this.loadVideos$.next(this.data!.day);
+  }
+
+  private setToday(today: MatchDay): void {
+    this.today = today;
+    this.todayAt = Date.now();
+    this.countLive();
+  }
+
+  private countLive(): void {
+    this.liveTables = liveTables(this.tables, this.today?.matches ?? [], this.league.slug, this.counted);
+  }
+
+  /** Keeps the table right while matches are on, and until the feed has added their results. */
+  private refreshTable(): void {
+    const matches = this.today?.matches ?? [];
+    const on = this.isOn(matches);
+    const settling = matches.some(m => m.state === 'post' && m.hasScore && Date.now() - m.kickoff.getTime() < SETTLING_MS);
+    // With today open, the page's own refresh brings the live scores.
+    const wait = !this.today || (on && this.today.day !== this.data?.day) ? TODAY_REFRESH_MS : TABLES_REFRESH_MS;
+    if ((!this.today || on || settling) && Date.now() - this.todayAt >= wait) {
+      this.todayAt = Date.now();
+      this.loadToday$.next(true);
+    }
+    if ((on || settling) && Date.now() - this.tablesAt >= TABLES_REFRESH_MS) {
+      this.tablesAt = Date.now();
+      this.loadTables$.next({ quiet: true });
+    }
   }
 
   private predictAll(): void {
@@ -395,8 +463,10 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   }
 
   /** Only while something is being played, or should have kicked off by now. */
-  private needsRefresh(): boolean {
-    return !!this.data?.matches.some(m => m.state === 'in' || (m.state === 'pre' && m.kickoff.getTime() <= Date.now()));
+  private needsRefresh(): boolean { return this.isOn(this.data?.matches ?? []); }
+
+  private isOn(matches: Match[]): boolean {
+    return matches.some(m => m.state === 'in' || (m.state === 'pre' && m.kickoff.getTime() <= Date.now()));
   }
 
   /** The followed club first, then live matches. */
