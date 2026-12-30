@@ -25,7 +25,7 @@ export class CaseStudyComponent implements OnInit, OnDestroy {
       }
       this.study = CASE_STUDIES[index];
       this.next = CASE_STUDIES[(index + 1) % CASE_STUDIES.length];
-      this.title.setTitle(`${this.study.title} | Ifedayo Ademodi`);
+      this.title.setTitle(`${this.study.title} | Modilabs`);
     });
   }
 

@@ -6,7 +6,7 @@ const ENDPOINT = 'https://ifedayo.goatcounter.com/count';
 const SCRIPT = 'https://gc.zgo.at/count.js';
 
 /** Visits are counted only here, so work on this computer and test versions stay out of the figures. */
-const LIVE_HOSTS = ['ifedayoademodi.info', 'www.ifedayoademodi.info', 'oluwaseunademodi.netlify.app'];
+const LIVE_HOSTS = ['modilabs.com.ng', 'www.modilabs.com.ng', 'ifedayoademodi.info', 'www.ifedayoademodi.info', 'oluwaseunademodi.netlify.app'];
 
 /** The login and admin pages are not counted. */
 const PUBLIC_PAGES = /^\/($|data-viz$|tech-news$|football$|projects\/)/;

@@ -5,9 +5,9 @@ import { ThemeService } from '../../services/theme/theme.service';
   selector: 'app-site-header',
   template: `
     <div class="wrap row">
-      <a class="me" routerLink="/" aria-label="Ifedayo Ademodi, home">
+      <a class="me" routerLink="/" aria-label="Modilabs, home">
         <img src="assets/images/seun image.jpg" alt="" width="40" height="40">
-        <span>IFEDAYO ADEMODI</span>
+        <span>MODILABS</span>
       </a>
       <nav id="site-nav" [class.open]="open" (click)="open = false" aria-label="Main">
         <a routerLink="/" fragment="projects">Work</a>

@@ -16,17 +16,17 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
 
 
 const routes: Routes = [
-  { path: "", pathMatch: "full", component: PortfolioComponent, title: "Ifedayo Ademodi - Software Engineer" },
+  { path: "", pathMatch: "full", component: PortfolioComponent, title: "Modilabs | Ifedayo Ademodi, Software Engineer" },
   { path: "portfolio", redirectTo: "", pathMatch: "full" },
   { path: "projects/:slug", component: CaseStudyComponent },
-  { path: "data-viz", component: SmartVisualizerComponent, title: "Data Visualizer | Ifedayo Ademodi" },
+  { path: "data-viz", component: SmartVisualizerComponent, title: "Data Visualizer | Modilabs" },
   { path: "style-guide", component: StyleGuideComponent },
   { path: "old-landing", component: LandingComponent },
   { path: "login", component: AuthenticateComponent },
   { path: "forgotPassword", component: ForgotPasswordComponent },
   { path: "resetPassword", component: ResetPasswordComponent },
-  { path: "tech-news", component: TechNewsComponent, title: "Tech News | Ifedayo Ademodi" },
-  { path: "football", component: LiveFootballComponent, title: "Live Football | Ifedayo Ademodi" },
+  { path: "tech-news", component: TechNewsComponent, title: "Tech News | Modilabs" },
+  { path: "football", component: LiveFootballComponent, title: "Live Football | Modilabs" },
   {
     path: "home",
     component: LayoutComponent,
