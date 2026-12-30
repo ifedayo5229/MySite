@@ -36,13 +36,14 @@ export class InstallService {
     return true;
   }
 
-  /** Installing takes its name, icon and first page from these tags. */
+  /** The browser tab takes its icon from these tags, and installing takes its name, icon and first page. */
   private describe(football: boolean): void {
     if (football === this.football && document.querySelector('link[rel=manifest]')) return;
     this.football = football;
     this.prompt = null;
     const name = football ? 'football' : 'site';
     this.link('manifest', `/${name}.webmanifest`);
+    this.link('icon', `/assets/app/${name}-192.png`);
     this.link('apple-touch-icon', `/assets/app/${name}-180.png`);
   }
 
