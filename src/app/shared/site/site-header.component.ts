@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { InstallService } from '../../services/install/install.service';
 import { ThemeService } from '../../services/theme/theme.service';
 
 @Component({
@@ -6,6 +7,7 @@ import { ThemeService } from '../../services/theme/theme.service';
   template: `
     <div class="wrap row">
       <a class="me" routerLink="/" aria-label="Modilabs, home">
+        <img [src]="app.football ? '/assets/app/football-192.png' : '/assets/app/site-192.png'" alt="" width="40" height="40">
         <span>MODILABS</span>
       </a>
       <nav id="site-nav" [class.open]="open" (click)="open = false" aria-label="Main">
@@ -30,5 +32,5 @@ import { ThemeService } from '../../services/theme/theme.service';
 })
 export class SiteHeaderComponent {
   open = false;
-  constructor(public theme: ThemeService) {}
+  constructor(public theme: ThemeService, public app: InstallService) {}
 }

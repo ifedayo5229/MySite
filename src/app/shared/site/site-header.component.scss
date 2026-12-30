@@ -1,6 +1,7 @@
 :host { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); }
 .row { display: flex; align-items: center; gap: 12px; height: 72px; position: relative; }
-.me { display: flex; align-items: center; gap: 12px; font-weight: 600; white-space: nowrap; min-height: 44px; font-size: 20px; }
+.me { display: flex; align-items: center; gap: 12px; font-weight: 600; white-space: nowrap; min-height: 44px; font-size: 20px;
+  img { border-radius: 10px; } }
 nav { display: flex; gap: 4px; margin: 0 auto; font-family: var(--mono); font-size: 15px;
   a { padding: 10px 12px; &:hover, &.on { color: var(--accent-text); } &.on { text-decoration: underline; text-underline-offset: 6px; } } }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; &:hover { background: var(--bg); } }
