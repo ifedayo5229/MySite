@@ -56,10 +56,16 @@ async function saved(request, url) {
   return answer;
 }
 
+// A goal, sent by the site once a minute. It arrives even when no page is open.
+self.addEventListener('push', event => {
+  const { title, body, tag, url } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/assets/app/football-192.png', badge: '/assets/app/alert-96.png', data: { url } }));
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(self.clients.matchAll({ type: 'window' }).then(pages => {
     const open = pages.find(p => new URL(p.url).pathname === '/football');
-    return open ? open.focus() : self.clients.openWindow('/football');
+    return open ? open.focus() : self.clients.openWindow(event.notification.data?.url ?? '/football');
   }));
 });

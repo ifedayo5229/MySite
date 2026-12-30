@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angu
 import { EMPTY, Subject, fromEvent, merge, timer } from 'rxjs';
 import { catchError, exhaustMap, map, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubMatch, League, LeagueTable, TableRow } from '../../../models/live-football.model';
-import { GoalAlertsService } from '../../../services/football/goal-alerts.service';
+import { AlertTarget, GoalAlertsService } from '../../../services/football/goal-alerts.service';
 import { LEAGUES } from '../../../services/football/leagues';
 import { LiveScoresService } from '../../../services/football/live-scores.service';
 import { MyClubService } from '../../../services/football/my-club.service';
@@ -36,8 +36,12 @@ export class MyClubComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe(next => { this.next = next; this.state = 'ready'; });
 
-    this.mine.changed$.pipe(takeUntil(this.destroy$)).subscribe(() => this.load());
+    this.mine.changed$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.load();
+      if (this.alerts.on) this.alerts.aim(this.target);
+    });
     this.load();
+    this.alerts.renew(this.target);
 
     merge(timer(REFRESH_MS, REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(
       exhaustMap(() => {
@@ -70,6 +74,11 @@ export class MyClubComponent implements OnInit, OnDestroy {
   follow(id: string): void {
     const row = this.tables.reduce<TableRow[]>((all, t) => all.concat(t.rows), []).find(r => r.id === id);
     if (row) this.mine.set({ id: row.id, name: row.team, logo: row.logo, league: this.league.slug });
+  }
+
+  get target(): AlertTarget {
+    const club = this.mine.club;
+    return club ? { id: `club-${club.id}`, name: club.name } : { id: `league-${this.league.slug}`, name: this.league.name };
   }
 
   /** The league's tab on this page. Domestic cups have none. */

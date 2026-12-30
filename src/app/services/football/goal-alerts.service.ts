@@ -1,15 +1,25 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { Match } from '../../models/live-football.model';
+import { InstallService } from '../install/install.service';
 
 const KEY = 'football-alerts';
+const CLOSED_KEY = 'football-alerts-closed';
+/** How often to tell the site again, in case it lost this browser. */
+const RENEW_MS = 7 * 24 * 60 * 60_000;
 
-/** A sound and a browser notification for each goal, while the page is open. */
+/** What a closed page is alerted about: "club-364" or "league-eng.1", and its name. */
+export interface AlertTarget { id: string; name: string; }
+
+/** A sound and a notification for each goal while the page is open, and notifications from the site while it is closed. */
 @Injectable({ providedIn: 'root' })
 export class GoalAlertsService {
   on = this.read();
+  /** What this browser gets alerts for while the page is closed. Null when it cannot. */
+  closed: (AlertTarget & { at: number }) | null = this.readClosed();
+  private busy: Promise<void> = Promise.resolve();
   private audio?: AudioContext;
 
-  constructor() {
+  constructor(private zone: NgZone, private app: InstallService) {
     // Browsers keep a page silent until the visitor touches it, so a saved "on" needs this after a reload.
     const wake = () => { if (this.on) this.wakeAudio(); };
     document.addEventListener('pointerdown', wake);
@@ -19,13 +29,53 @@ export class GoalAlertsService {
   /** True when the browser will not show notifications, so there is only the sound. */
   get soundOnly(): boolean { return !('Notification' in window) || Notification.permission !== 'granted'; }
 
-  async toggle(): Promise<void> {
+  async toggle(target: AlertTarget): Promise<void> {
     this.on = !this.on;
     try { localStorage.setItem(KEY, this.on ? 'on' : 'off'); } catch { }
-    if (!this.on) return;
+    if (!this.on) return this.aim(null);
     this.wakeAudio();
     this.play(true);
     if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+    await this.aim(target);
+  }
+
+  /** Called when the page opens. A league stays the one that was chosen, whichever is open now. */
+  renew(target: AlertTarget): void {
+    if (!this.on) return;
+    const wanted = target.id.startsWith('league-') && this.closed?.id.startsWith('league-') ? this.closed : target;
+    if (this.closed?.id !== wanted.id || Date.now() - this.closed.at > RENEW_MS) this.aim(wanted);
+  }
+
+  /** Says what to alert this browser about while the page is closed, or stops it. One at a time, so the last choice wins. */
+  aim(target: AlertTarget | null): Promise<void> {
+    return this.busy = this.busy.then(() => this.tell(target)).then(
+      closed => this.zone.run(() => this.saveClosed(closed)),
+      () => this.zone.run(() => this.saveClosed(null)));
+  }
+
+  private async tell(target: AlertTarget | null): Promise<GoalAlertsService['closed']> {
+    const worker = await navigator.serviceWorker?.getRegistration();
+    if (!worker?.pushManager) return null;
+    let mine = await worker.pushManager.getSubscription();
+    if (!target) {
+      if (mine) {
+        await this.post({ endpoint: mine.endpoint, off: true }).catch(() => { /* The site drops it at the next goal. */ });
+        await mine.unsubscribe();
+      }
+      return null;
+    }
+    if (this.soundOnly) return null;
+    if (!mine) {
+      const { key } = await fetch('/api/alerts').then(r => r.json());
+      mine = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await this.post({ ...mine.toJSON(), target: target.id, app: this.app.inApp });
+    return { id: target.id, name: target.name, at: Date.now() };
+  }
+
+  private async post(body: object): Promise<void> {
+    const answer = await fetch('/api/alerts', { method: 'POST', body: JSON.stringify(body) });
+    if (!answer.ok) throw new Error(`Alerts answered ${answer.status}`);
   }
 
   /** Compares two readings of a match and alerts for any new goal. */
@@ -40,13 +90,14 @@ export class GoalAlertsService {
       this.notify(`Goal for ${now[side].name}`, [
         `${now.home.name} ${now.home.score} - ${now.away.score} ${now.away.name}`,
         scorer ? `${scorer.text} ${scorer.minute}` : now.status
-      ].join('\n'), now.id);
+      ].join('\n'), `${now.id}-${now.home.score}-${now.away.score}`);
     }
   }
 
   private async notify(title: string, body: string, tag: string): Promise<void> {
     if (this.soundOnly) return;
-    const options = { body, tag: `${tag}-${Date.now()}`, icon: '/assets/app/football-192.png', silent: true };
+    // The site uses the same tag for a closed page, so one goal never shows twice.
+    const options = { body, tag, icon: '/assets/app/football-192.png', silent: true, data: { url: this.app.inApp ? '/football?app=android' : '/football' } };
     try {
       // Phones only allow notifications from the site's service worker.
       const worker = await navigator.serviceWorker?.getRegistration();
@@ -80,6 +131,15 @@ export class GoalAlertsService {
       note.start(start);
       note.stop(start + 0.5);
     });
+  }
+
+  private saveClosed(closed: GoalAlertsService['closed']): void {
+    this.closed = closed;
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(closed)); } catch { }
+  }
+
+  private readClosed(): GoalAlertsService['closed'] {
+    try { return JSON.parse(localStorage.getItem(CLOSED_KEY) ?? 'null'); } catch { return null; }
   }
 
   private read(): boolean {

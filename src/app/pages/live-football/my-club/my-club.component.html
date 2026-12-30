@@ -26,11 +26,12 @@
   </ng-template>
 
   <div class="actions">
-    <button class="alert" (click)="alerts.toggle()" [attr.aria-pressed]="alerts.on"><mat-icon>{{ alerts.on ? 'notifications_active' : 'notifications_none' }}</mat-icon>Goal alerts {{ alerts.on ? 'on' : 'off' }}</button>
+    <button class="alert" (click)="alerts.toggle(target)" [attr.aria-pressed]="alerts.on"><mat-icon>{{ alerts.on ? 'notifications_active' : 'notifications_none' }}</mat-icon>Goal alerts {{ alerts.on ? 'on' : 'off' }}</button>
     <button class="link" *ngIf="next && tab as league" (click)="see.emit({ league: league, day: next.day })">See the match</button>
     <button class="link" *ngIf="mine.club" (click)="mine.set(null)">Change club</button>
   </div>
-  <p class="how" *ngIf="alerts.on">
+  <p class="how" *ngIf="alerts.on && alerts.closed as c">{{ c.id.startsWith('club-') ? 'You will hear every goal in ' + c.name + '\'s matches' : 'You will hear every goal in the ' + c.name }}, even when this is closed. A closed page can be a minute or two behind.</p>
+  <p class="how" *ngIf="alerts.on && !alerts.closed">
     {{ mine.club ? 'You will hear every goal in this club\'s matches' : 'You will hear every goal in the matches below' }} while this page stays open{{ alerts.soundOnly ? '. This browser is not showing notifications, so there is only a sound.' : ', even in another tab.' }}
   </p>
 </section>

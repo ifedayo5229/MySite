@@ -14,7 +14,7 @@ export class InstallService {
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
-    if (new URLSearchParams(location.search).get('app') === 'android') sessionStorage.setItem('app', 'android');
+    if (new URLSearchParams(location.search).get('app') === 'android' || document.referrer.startsWith('android-app://ng.com.modilabs.football')) sessionStorage.setItem('app', 'android');
     this.inApp = sessionStorage.getItem('app') === 'android';
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
