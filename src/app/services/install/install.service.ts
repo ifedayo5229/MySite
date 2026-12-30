@@ -27,7 +27,7 @@ export class InstallService {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe(e => {
       const football = /^\/football\b/.test(e.urlAfterRedirects);
       this.describe(football);
-      if (this.inApp && !football) this.router.navigateByUrl('/football', { replaceUrl: true });
+      if (this.inApp && !football && !/^\/privacy\b/.test(e.urlAfterRedirects)) this.router.navigateByUrl('/football', { replaceUrl: true });
     });
     if (!isDevMode() && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* The site works without it. */ });
   }

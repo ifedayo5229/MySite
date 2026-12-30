@@ -9,6 +9,7 @@ import { UserManagementComponent } from './pages/user-management/user-management
 import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
+import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
 import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
 import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
@@ -27,6 +28,7 @@ const routes: Routes = [
   { path: "resetPassword", component: ResetPasswordComponent },
   { path: "tech-news", component: TechNewsComponent, title: "Tech News | Modilabs" },
   { path: "football", component: LiveFootballComponent, title: "Live Football | Modilabs" },
+  { path: "privacy", component: PrivacyComponent, title: "Privacy | Modilabs" },
   {
     path: "home",
     component: LayoutComponent,

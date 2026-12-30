@@ -226,17 +226,17 @@
           <p class="source">{{ picks.picks.length ? '' : 'Pick a result on any match that has not started. ' }}It is free, with no money involved, and these stay in this browser. Join the leaderboard below to play against others.</p>
         </section>
         <app-leaderboard (joined)="sendWaiting()"></app-leaderboard>
-        <ng-container *ngIf="topPlayers$ | async as top">
-          <section class="box" *ngIf="!top.list || top.list.goals.length">
+        <ng-container *ngIf="topPlayers !== undefined">
+          <section class="box" *ngIf="!topPlayers || topPlayers.goals.length">
             <h2>Top players</h2>
-            <p *ngIf="!top.list">These did not load.</p>
-            <ng-container *ngIf="top.list as list">
+            <p *ngIf="!topPlayers">These did not load.</p>
+            <ng-container *ngIf="topPlayers as list">
               <div class="swap" role="group" aria-label="Order by">
                 <button (click)="topBy = 'goals'" [attr.aria-pressed]="topBy === 'goals'">Goals</button>
                 <button (click)="topBy = 'assists'" [attr.aria-pressed]="topBy === 'assists'">Assists</button>
               </div>
               <ol class="mine">
-                <li *ngFor="let p of list[topBy]" [class.right]="mine.club?.id === p.teamId"><span><b>{{ p.name }}</b>{{ p.team }}</span><span class="mono"><strong>{{ p.total }}</strong> in {{ p.played }} games</span></li>
+                <li *ngFor="let p of list[topBy]; trackBy: trackPlayer" [class.right]="mine.club?.id === p.teamId"><span><b>{{ p.name }}<span *ngIf="p.now" class="now playing"><span class="cdk-visually-hidden">in a match now, </span>+{{ p.now }}</span></b>{{ p.team }}</span><span class="mono"><strong>{{ p.total }}</strong> in {{ p.played }} games</span></li>
               </ol>
             </ng-container>
           </section>

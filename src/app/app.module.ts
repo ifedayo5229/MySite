@@ -44,6 +44,7 @@ import { UserDetailsDialogComponent } from './pages/user-management/user-details
 import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
+import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { MyClubComponent } from './pages/live-football/my-club/my-club.component';
 import { LiveNowComponent } from './pages/live-football/live-now/live-now.component';
 import { LeaderboardComponent } from './pages/live-football/leaderboard/leaderboard.component';
@@ -97,6 +98,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     UserDetailsDialogComponent,
     TechNewsComponent,
     LiveFootballComponent,
+    PrivacyComponent,
     LiveNowComponent, MyClubComponent,
     LeaderboardComponent,
     // Hub

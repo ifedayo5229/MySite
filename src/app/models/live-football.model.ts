@@ -85,7 +85,10 @@ export interface MyClub { id: string; name: string; logo?: string;
 /** A followed club's next or current match. */
 export interface ClubMatch { league: string; competition: string; day: string; match: Match; }
 
-export interface Scorer { name: string; team: string; teamId: string; total: number; played: number; }
+export interface Scorer { name: string; team: string; teamId: string; total: number; played: number;
+  /** How many of them came in a match being played now. */
+  now?: number;
+}
 
 export interface TopPlayers { goals: Scorer[]; assists: Scorer[]; }
 

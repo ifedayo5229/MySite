@@ -16,6 +16,7 @@
     </form>
   </ng-container>
 
+  <p class="bottom" *ngIf="app.inApp"><a routerLink="/privacy">Privacy</a></p>
   <div class="bottom" *ngIf="!app.inApp">
     <p>Ifedayo Ademodi, full stack software engineer</p>
     <nav aria-label="Footer">
@@ -23,6 +24,7 @@
       <a href="https://www.linkedin.com/in/oluwaseun-ifedayo-ademodi-6268a6146/" target="_blank" rel="noopener">LinkedIn</a>
       <a href="mailto:ademodiseun@gmail.com">Email</a>
       <a href="assets/resume/Ifedayo-Ademodi's-cv.pdf" target="_blank" rel="noopener">CV</a>
+      <a routerLink="/privacy">Privacy</a>
     </nav>
   </div>
 </div>

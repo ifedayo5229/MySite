@@ -1,7 +1,7 @@
 {
   "id": "/football",
-  "name": "Live Football",
-  "short_name": "Football",
+  "name": "M Live Football",
+  "short_name": "M Live Football",
   "description": "Live scores, goal alerts, tables and a friends leaderboard.",
   "start_url": "/football",
   "scope": "/football",

@@ -120,7 +120,20 @@ export class LiveScoresService {
     }));
   }
 
-  getTopPlayers(league: string): Observable<TopPlayers> {
+  /** Counts tonight's goals too. The number of goals so far keeps an older saved copy from being used. */
+  getTopPlayers(league: string, goals = 0): Observable<TopPlayers> {
+    const quiet = { context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true) };
+    return this.http.get<TopPlayers>(`/api/scorers?league=${league}&goals=${goals}`, quiet).pipe(
+      map(d => {
+        if (!d?.goals) throw new Error('No players in the answer');
+        return d;
+      }),
+      catchError(() => this.getFeedTopPlayers(league))
+    );
+  }
+
+  /** The feed's own list, which can be hours behind. */
+  private getFeedTopPlayers(league: string): Observable<TopPlayers> {
     return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/statistics`).pipe(map(d => {
       const top = (name: string): Scorer[] => (d.stats?.find((s: any) => s.name === name)?.leaders ?? []).slice(0, 10).map((l: any) => ({
         name: l.athlete.displayName, team: l.athlete.team?.displayName ?? '', teamId: l.athlete.team?.id ?? '', total: l.value,

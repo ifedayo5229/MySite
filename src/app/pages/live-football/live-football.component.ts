@@ -1,8 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EMPTY, Observable, Subject, forkJoin, from, fromEvent, merge, of, timer } from 'rxjs';
-import { catchError, concatMap, finalize, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
-import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, TableRow, TopPlayers } from '../../models/live-football.model';
+import { catchError, concatMap, finalize, map, mergeMap, switchMap, take, takeUntil } from 'rxjs/operators';
+import { ClubReport, GoalMoment, InjuryNews, League, LeagueTable, Match, MatchDay, MatchDetails, MatchEvent, Outcome, Pick, Prediction, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
 import { LEAGUES } from '../../services/football/leagues';
 import { LiveScoresService } from '../../services/football/live-scores.service';
 import { CLUB_CHANNELS } from '../../services/football/club-channels';
@@ -18,6 +18,7 @@ const REFRESH_MS = 10_000;
 /** How often to look at today's scores for the table while another day is open, and at the feed's own table. */
 const TODAY_REFRESH_MS = 20_000;
 const TABLES_REFRESH_MS = 60_000;
+const TOP_AGAIN_MS = 75_000;
 /** The feed can take several minutes after full time to add a result to its table. */
 const SETTLING_MS = 3 * 60 * 60_000;
 /** Commentary and stats are a much bigger download than the scores. */
@@ -57,8 +58,11 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   clubInjuries$: Observable<{ news: InjuryNews | null }> | null = null;
   /** Home then away, for the open match card. */
   matchInjuries$: Observable<(InjuryNews | null)[]> | null = null;
-  /** Null when they did not load. */
-  topPlayers$: Observable<{ list: TopPlayers | null }> | null = null;
+  /** Undefined until they load, and null when they did not. */
+  topPlayers?: TopPlayers | null;
+  private loadTop$ = new Subject<number>();
+  /** Goals with a named scorer today, at the last look. */
+  private topGoals = -1;
   topBy: 'goals' | 'assists' = 'goals';
   /** The picked club's chances in its next match. */
   clubChances: { win: number; draw: number; lose: number } | null = null;
@@ -147,6 +151,15 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       this.predictAll();
     });
 
+    // Once more a minute later, because the feed names who made a goal after it names who scored it.
+    this.loadTop$.pipe(
+      switchMap(goals => timer(0, TOP_AGAIN_MS).pipe(
+        take(goals ? 2 : 1),
+        concatMap(() => this.scores.getTopPlayers(this.league.slug, goals).pipe(catchError(() => of(null))))
+      )),
+      takeUntil(this.destroy$)
+    ).subscribe(top => this.topPlayers = top ?? this.topPlayers ?? null);
+
     this.loadToday$.pipe(
       switchMap(go => !go ? EMPTY : this.scores.getMatches(this.league.slug, undefined, true).pipe(catchError(() => EMPTY))),
       takeUntil(this.destroy$)
@@ -228,7 +241,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.video = league.channelId
       ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/videoseries?list=UULF${league.channelId.slice(2)}`)
       : null;
-    this.topPlayers$ = this.scores.getTopPlayers(league.slug).pipe(map(list => ({ list })), catchError(() => of({ list: null })));
+    this.topPlayers = undefined;
+    this.topGoals = -1;
+    this.loadTop$.next(0);
     this.reload();
     this.loadTables$.next({ quiet: false });
   }
@@ -370,6 +385,8 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
 
   trackMatch(_: number, m: Match): string { return m.id; }
 
+  trackPlayer(_: number, p: Scorer): string { return p.name + p.teamId; }
+
   trackRow(_: number, r: TableRow): string { return r.id; }
 
   private checkVideos(): void {
@@ -384,6 +401,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.today = today;
     this.todayAt = Date.now();
     this.countLive();
+    const goals = today.matches.reduce((n, m) => n + m.events.filter(e => e.score).length, 0);
+    if (goals && goals !== this.topGoals) this.loadTop$.next(goals);
+    this.topGoals = goals;
   }
 
   private countLive(): void {
