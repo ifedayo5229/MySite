@@ -63,6 +63,7 @@
                 </p>
                 <p class="team" [class.won]="m.away.winner"><img *ngIf="m.away.logo" [src]="m.away.logo" alt="" width="36" height="36" loading="lazy"><span>{{ m.away.name }}</span></p>
               </div>
+              <p class="penalties" *ngIf="m.penalties">{{ m.penalties }}</p>
               <div class="timeline" *ngIf="m.hasScore" role="group" aria-label="Match timeline">
                 <div class="track"><div class="played" [style.width.%]="m.progress"></div></div>
                 <ng-container *ngFor="let e of m.events; trackBy: trackIndex">

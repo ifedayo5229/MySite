@@ -72,6 +72,8 @@ export interface Match {
   hasScore: boolean;
   home: MatchTeam;
   away: MatchTeam;
+  /** How a penalty shoot-out stands or ended. Empty without one. */
+  penalties: string;
   venue: string;
   usTv: string;
   odds: BookmakerOdds | null;

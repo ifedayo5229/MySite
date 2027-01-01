@@ -17,7 +17,7 @@
   <ng-template #choose>
     <div class="about">
       <h2>Follow your club</h2>
-      <p>Its next match stays here, in every competition.</p>
+      <p>{{ tables.length ? 'Its next match stays here, in every competition.' : 'To choose one, open its league above, such as the Premier League.' }}</p>
     </div>
     <select *ngIf="tables.length" #pick (change)="follow(pick.value)" aria-label="Choose a club to follow">
       <option value="">Choose a club</option>
@@ -29,7 +29,7 @@
     <button class="alert" (click)="alerts.toggle(target)" [attr.aria-pressed]="alerts.on"><mat-icon>{{ alerts.on ? 'notifications_active' : 'notifications_none' }}</mat-icon>Goal alerts {{ alerts.on ? 'on' : 'off' }}</button>
     <select *ngIf="alerts.on" #which (change)="alerts.choose(which.value === 'all', target)" aria-label="Which goals to hear">
       <option value="some" [selected]="!alerts.every">{{ some }} only</option>
-      <option value="all" [selected]="alerts.every">Every goal, all leagues</option>
+      <option value="all" [selected]="alerts.every">Every goal, leagues and cups</option>
     </select>
     <button class="link" *ngIf="next && tab as league" (click)="see.emit({ league: league, day: next.day })">See the match</button>
     <button class="link" *ngIf="mine.club" (click)="mine.set(null)">Change club</button>
@@ -38,7 +38,7 @@
     <span>Also tell me about</span>
     <button *ngFor="let k of kinds" (click)="alerts.toggleKind(k.id, target)" [attr.aria-pressed]="alerts.also.has(k.id)"><mat-icon>{{ alerts.also.has(k.id) ? 'check' : 'add' }}</mat-icon>{{ k.name }}</button>
   </div>
-  <p class="how" *ngIf="alerts.on && alerts.closed as c">{{ c.id === 'all' ? 'You will hear every goal in all ' + leagues + ' leagues on this page' : c.id.startsWith('club-') ? 'You will hear every goal in ' + c.name + '\'s matches' : 'You will hear every goal in the ' + c.name }}, even when this is closed. A closed page can be a minute or two behind.</p>
+  <p class="how" *ngIf="alerts.on && alerts.closed as c">{{ c.id === 'all' ? 'You will hear every goal in all ' + leagues + ' leagues and cups on this page' : c.id.startsWith('club-') ? 'You will hear every goal in ' + c.name + '\'s matches' : 'You will hear every goal in the ' + c.name }}, even when this is closed. A closed page can be a minute or two behind.</p>
   <p class="how" *ngIf="alerts.on && !alerts.closed">
     {{ mine.club && !alerts.every ? 'You will hear every goal in this club\'s matches' : 'You will hear every goal in the matches below' }} while this page stays open{{ alerts.soundOnly ? '. This browser is not showing notifications, so there is only a sound.' : ', even in another tab.' }}
   </p>

@@ -42,6 +42,13 @@ export class LiveScoresService {
     }));
   }
 
+  /** Every day with a match in a cup, whose rounds can be weeks apart. */
+  getCupDays(league: string): Observable<string[]> {
+    return this.http.get<any>(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${league}/calendar/ondays`, {
+      context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true)
+    }).pipe(map(d => (d.eventDate?.dates ?? []).map((day: string) => day.slice(0, 10)).sort()));
+  }
+
   /** Today's matches that are live or still to come, in every league on the page. One request covers them all. */
   getToday(): Observable<LeagueMatch[]> {
     return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/all/scoreboard`, {
@@ -229,12 +236,21 @@ export class LiveScoresService {
       hasScore: type.state === 'in' || (type.state === 'post' && type.completed),
       home,
       away: this.toTeam(side('away')),
+      penalties: this.toPenalties(side('home'), side('away')),
       venue: [game.venue?.fullName, game.venue?.address?.city].filter(Boolean).join(', '),
       usTv: (game.geoBroadcasts ?? []).filter((b: any) => b.region === 'us').map((b: any) => b.media?.shortName).filter(Boolean).join(', '),
       odds: this.toOdds(game.odds?.[0]),
       events: this.toEvents(game.details ?? [], home.id, minutes),
       progress: type.state === 'post' ? 100 : this.percent((e.status.clock ?? 0) / 60, minutes)
     };
+  }
+
+  /** "Arsenal win 5-3 on penalties", or the count so far. */
+  private toPenalties(home: any, away: any): string {
+    if (home.shootoutScore === undefined || away.shootoutScore === undefined) return '';
+    const winner = [home, away].find(c => c.winner);
+    if (!winner) return `${home.shootoutScore}-${away.shootoutScore} on penalties`;
+    return `${winner.team.displayName} win ${winner.shootoutScore}-${(winner === home ? away : home).shootoutScore} on penalties`;
   }
 
   private toTeam(c: any): MatchTeam {

@@ -40,9 +40,9 @@ export async function topPlayers(world: ScorersWorld, league: string | null): Pr
   return { goals: top(lists.goals), assists: top(lists.assists) };
 }
 
-/** League games have each team's record. In the continental cups every round counts, but MLS playoff goals do not. */
+/** League games have each team's record. In cups every round counts, but MLS playoff goals do not. */
 function counts(e: any, league: string): boolean {
-  return /\.champions$/.test(league) || e.competitions[0].competitors.some((c: any) => c.records?.length);
+  return !/\.1$/.test(league) || e.competitions[0].competitors.some((c: any) => c.records?.length);
 }
 
 function read(list: any, name: string): Entry[] {

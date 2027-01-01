@@ -20,7 +20,7 @@ type Result = Outcome | 'void';
 /** A problem to show the visitor. */
 export class Refused extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
-const LEAGUES = ['eng.1', 'uefa.champions', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'usa.1', 'ksa.1', 'afc.champions', 'jpn.1', 'chn.1', 'ind.1', 'caf.champions'];
+const LEAGUES = ['eng.1', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'usa.1', 'ksa.1', 'afc.champions', 'jpn.1', 'chn.1', 'ind.1', 'caf.champions'];
 const MAX_GROUPS = 200;
 const MAX_MEMBERS = 30;
 /** The board that anyone can join. Random codes never have an O or an L, so none can match it. */

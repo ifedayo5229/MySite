@@ -103,6 +103,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private counted: Counted = {};
   private todayAt = 0;
   private tablesAt = 0;
+  /** The days with a match, for a cup. Leagues have theirs in the scores. */
+  private cupDays: string[] = [];
+  private loadCup$ = new Subject<void>();
   private loadToday$ = new Subject<boolean>();
   private loadClub$ = new Subject<string | null>();
   private loadDetails$ = new Subject<string | null>();
@@ -232,6 +235,11 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       this.load$.next({ quiet: true });
     });
 
+    this.loadCup$.pipe(
+      switchMap(() => /\.1$/.test(this.league.slug) ? EMPTY : this.scores.getCupDays(this.league.slug).pipe(catchError(() => EMPTY))),
+      takeUntil(this.destroy$)
+    ).subscribe(days => this.cupDays = days);
+
     this.pickLeague(LEAGUES.find(l => l.slug === this.mine.club?.league) ?? this.league);
   }
 
@@ -244,6 +252,8 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   pickLeague(league: League, day?: string): void {
     this.league = league;
     this.day = day;
+    this.cupDays = [];
+    this.loadCup$.next();
     this.tables = this.liveTables = [];
     this.today = null;
     this.counted = {};
@@ -277,12 +287,14 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.load$.next({ quiet: false });
   }
 
+  private get days(): string[] { return this.data?.matchDays.length ? this.data.matchDays : this.cupDays; }
+
   get previousDay(): string | undefined {
-    return this.data?.matchDays.length ? this.data.matchDays.filter(d => d < this.data!.day).pop() : this.shift(-1);
+    return this.days.length ? this.days.filter(d => d < this.data!.day).pop() : this.shift(-1);
   }
 
   get nextDay(): string | undefined {
-    return this.data?.matchDays.length ? this.data.matchDays.find(d => d > this.data!.day) : this.shift(1);
+    return this.days.length ? this.days.find(d => d > this.data!.day) : this.shift(1);
   }
 
   goTo(day?: string): void {

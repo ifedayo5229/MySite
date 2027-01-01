@@ -2,7 +2,7 @@
 export interface Fixture { id: string; league?: string; kickoff: number; home: string; away: string; }
 
 /** Every match in the first two is big enough. In the others it takes one of the clubs below. */
-const LEAGUE_WORTH: Record<string, number> = { 'uefa.champions': 4, 'eng.1': 3, 'esp.1': 1, 'ita.1': 1, 'ger.1': 1, 'fra.1': 1, 'caf.champions': 1 };
+const LEAGUE_WORTH: Record<string, number> = { 'uefa.champions': 4, 'eng.1': 3, 'uefa.europa': 1, 'eng.fa': 1, 'eng.league_cup': 1, 'esp.copa_del_rey': 1, 'ita.coppa_italia': 1, 'ger.dfb_pokal': 1, 'fra.coupe_de_france': 1, 'esp.1': 1, 'ita.1': 1, 'ger.1': 1, 'fra.1': 1, 'caf.champions': 1 };
 const CLUB_WORTH = 3;
 const ENOUGH = 3;
 const BIG_CLUBS = new Set([
