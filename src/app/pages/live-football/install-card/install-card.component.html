@@ -1,8 +1,8 @@
-<section class="card" *ngIf="!closed && !app.installed" aria-label="Install the app">
+<section class="card" *ngIf="!closed && !app.installed && (apple || app.canAsk)" aria-label="Install the app">
   <button class="install" (click)="install()">
     <mat-icon>install_mobile</mat-icon>
     <span><b>Install the app</b>Open M Live Football from your home screen</span>
   </button>
   <button class="close" (click)="close()" aria-label="Hide this"><mat-icon>close</mat-icon></button>
-  <p *ngIf="howTo" role="status">{{ iphone ? 'In Safari, tap the Share button, then Add to Home Screen.' : "Open your browser's menu, then choose Install or Add to Home Screen." }}</p>
+  <p *ngIf="howTo" role="status">In Safari, tap the Share button, then Add to Home Screen.</p>
 </section>

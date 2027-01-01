@@ -13,6 +13,8 @@ export class InstallService {
   /** True inside the Android app, which shows only football. It opens the site with app=android. */
   readonly inApp: boolean;
   private justInstalled = false;
+  /** Newer versions of Chrome can install straight away. Without this, the event comes about ten seconds after the page opens. */
+  private readonly browser = navigator as { install?: () => Promise<unknown> };
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
@@ -40,14 +42,27 @@ export class InstallService {
 
   get installed(): boolean { return this.inApp || this.justInstalled || matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone; }
 
+  /** True when one tap opens the browser's own install question. */
+  get canAsk(): boolean { return !!this.prompt || !!this.browser.install; }
+
   /** Opens the browser's own question. Gives false when the browser has none, and the visitor needs its menu instead. */
   async ask(): Promise<boolean> {
     const prompt = this.prompt;
-    if (!prompt) return false;
-    // It can only be used once.
-    this.prompt = null;
-    await prompt.prompt();
-    return true;
+    if (prompt) {
+      // It can only be used once.
+      this.prompt = null;
+      await prompt.prompt();
+      return true;
+    }
+    if (!this.browser.install) return false;
+    try {
+      await this.browser.install();
+      this.justInstalled = true;
+      return true;
+    } catch (error) {
+      // The visitor chose Cancel.
+      return (error as Error).name === 'AbortError';
+    }
   }
 
   /** The browser tab takes its icon from these tags, and installing takes its name, icon and first page. */
