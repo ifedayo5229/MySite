@@ -12,6 +12,7 @@ export class InstallService {
   football = /^\/(football|live|privacy)\b/.test(location.pathname);
   /** True inside the Android app, which shows only football. It opens the site with app=android. */
   readonly inApp: boolean;
+  private justInstalled = false;
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
@@ -21,7 +22,10 @@ export class InstallService {
       e.preventDefault();
       this.prompt = e as InstallPrompt;
     });
-    window.addEventListener('appinstalled', () => this.prompt = null);
+    window.addEventListener('appinstalled', () => {
+      this.prompt = null;
+      this.justInstalled = true;
+    });
   }
 
   start(): void {
@@ -34,7 +38,7 @@ export class InstallService {
     if (!isDevMode() && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* The site works without it. */ });
   }
 
-  get installed(): boolean { return this.inApp || matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone; }
+  get installed(): boolean { return this.inApp || this.justInstalled || matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone; }
 
   /** Opens the browser's own question. Gives false when the browser has none, and the visitor needs its menu instead. */
   async ask(): Promise<boolean> {
@@ -51,6 +55,7 @@ export class InstallService {
     if (football === this.football && document.querySelector('link[rel=manifest]')) return;
     this.football = football;
     this.prompt = null;
+    this.justInstalled = false;
     const name = football ? 'football' : 'site';
     this.link('manifest', `/${name}.webmanifest`);
     this.link('icon', `/assets/app/${name}-192.png`);

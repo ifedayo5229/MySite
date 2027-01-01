@@ -49,6 +49,7 @@ import { MyClubComponent } from './pages/live-football/my-club/my-club.component
 import { LiveNowComponent } from './pages/live-football/live-now/live-now.component';
 import { LeaderboardComponent } from './pages/live-football/leaderboard/leaderboard.component';
 import { FanMoodComponent } from './pages/live-football/fan-mood/fan-mood.component';
+import { InstallCardComponent } from './pages/live-football/install-card/install-card.component';
 import { MatchHubComponent } from './pages/live-football/match-hub/match-hub.component';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatChipsModule } from '@angular/material/chips';
@@ -102,7 +103,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     LiveFootballComponent,
     PrivacyComponent,
     LiveNowComponent, MyClubComponent,
-    LeaderboardComponent, MatchHubComponent, FanMoodComponent,
+    LeaderboardComponent, MatchHubComponent, FanMoodComponent, InstallCardComponent,
     // Hub
     CodeRainComponent,
     BootSequenceComponent,

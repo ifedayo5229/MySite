@@ -6,6 +6,7 @@
     <p class="cdk-visually-hidden" aria-live="polite">{{ announcement }}</p>
 
     <app-live-now (see)="pickLeague($event.league, $event.day); matches.scrollIntoView()"></app-live-now>
+    <app-install-card></app-install-card>
 
     <div class="tabs" role="group" aria-label="League">
       <button *ngFor="let l of leagues" (click)="pickLeague(l)" [attr.aria-pressed]="l === league">{{ l.name }}</button>
