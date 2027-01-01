@@ -16,7 +16,7 @@ import { ThemeService } from '../../services/theme/theme.service';
         <a routerLink="/" fragment="experience">Experience</a>
         <a class="phone-only" routerLink="/" fragment="contact">Contact me</a>
       </nav>
-      <app-follow-links *ngIf="app.football" class="icons"></app-follow-links>
+      <app-follow-links *ngIf="app.football"></app-follow-links>
       <button class="icon" (click)="theme.toggle()" [attr.aria-label]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'">
         <mat-icon>{{ theme.isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
