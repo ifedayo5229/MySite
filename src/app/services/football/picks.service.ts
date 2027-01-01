@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Match, Outcome, Pick } from '../../models/live-football.model';
+import { nigerianDay } from './big-match';
 
 const KEY = 'football-picks';
 const GIVE_UP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -12,6 +13,13 @@ export class PicksService {
   get points(): number { return this.picks.reduce((n, p) => n + (p.result === 'won' ? p.points : 0), 0); }
   get won(): number { return this.picks.filter(p => p.result === 'won').length; }
   get settled(): number { return this.picks.filter(p => p.result === 'won' || p.result === 'lost').length; }
+
+  /** Picks right and settled in the year of a match. */
+  record(kickoff: number): { right: number; settled: number } {
+    const year = (time: number) => nigerianDay(time).slice(0, 4);
+    const counted = this.picks.filter(p => (p.result === 'won' || p.result === 'lost') && year(p.kickoff) === year(kickoff));
+    return { right: counted.filter(p => p.result === 'won').length, settled: counted.length };
+  }
 
   find(matchId: string): Pick | undefined { return this.picks.find(p => p.matchId === matchId); }
 

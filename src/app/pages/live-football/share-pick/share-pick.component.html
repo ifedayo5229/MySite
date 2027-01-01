@@ -1,0 +1,5 @@
+<ng-container *ngIf="pick as p">
+  <button class="opener" (click)="toggle()" [disabled]="state === 'making'" [attr.aria-expanded]="open"><mat-icon>{{ open ? 'close' : 'share' }}</mat-icon>{{ state === 'making' ? 'Making the flier' : open ? 'Close' : p.result ? 'Share how my pick did' : 'Share my pick' }}</button>
+  <p *ngIf="state === 'failed'" role="alert">The flier was not made. Please try again.</p>
+  <app-flier-pictures *ngIf="open" [files]="files" [caption]="caption"></app-flier-pictures>
+</ng-container>

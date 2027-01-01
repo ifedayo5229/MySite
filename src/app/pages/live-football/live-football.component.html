@@ -92,6 +92,7 @@
                   <p class="problem" *ngIf="pickProblem?.matchId === m.id" role="alert">{{ pickProblem!.message }}</p>
                 </div>
               </ng-container>
+              <app-share-pick *ngIf="picks.find(m.id)" [match]="m" [league]="league.name" [chance]="predictions[m.id]?.[picks.find(m.id)!.choice]"></app-share-pick>
               <p class="odds mono" *ngIf="m.state === 'pre' && m.odds as odds">
                 <span>{{ odds.bookmaker }} odds</span><span *ngFor="let o of outcomes">{{ o === 'home' ? '1' : o === 'draw' ? 'X' : '2' }} {{ odds[o] | number: '1.2-2' }}</span>
               </p>

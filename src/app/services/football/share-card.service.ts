@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { LeagueMatch, Match } from '../../models/live-football.model';
 import { drawGames, gamesCaption } from './games-flier';
-import { Shape, drawFlier, flierCaption } from './match-flier';
+import { Said, Shape, drawFlier, flierCaption, pickCaption } from './match-flier';
 
 const LINK = 'https://modilabs.com.ng/live';
 /** The shape of a phone screen, as WhatsApp Status shows it. */
@@ -22,6 +22,14 @@ export class ShareCardService {
     const icon = await this.ready('/assets/app/football-512.png');
     return this.toFile(drawFlier(match, league, shape, icon, LINK), `${this.fileName(match)}-${shape}`);
   }
+
+  /** A flier that shows the visitor's pick, or how it turned out. */
+  async pick(match: Match, league: string, shape: Shape, said: Said): Promise<File> {
+    const icon = await this.ready('/assets/app/football-512.png');
+    return this.toFile(drawFlier(match, league, shape, icon, LINK, said), `${this.fileName(match)}-${said.pick.result ? 'result' : 'pick'}-${shape}`);
+  }
+
+  pickCaption(match: Match, said: Said): string { return pickCaption(match, said, LINK); }
 
   /** One flier with the scores or kick-off times of several games. */
   async games(games: LeagueMatch[], shape: Shape): Promise<File> {
