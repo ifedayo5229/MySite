@@ -15,6 +15,13 @@ import { CaseStudyComponent } from './portfolio/case-study/case-study.component'
 import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
 import { StyleGuideComponent } from './style-guide/style-guide.component';
 
+import { FOOTBALL_ONLY } from './site-mode';
+
+const footballRoutes: Routes = [
+  { path: "football", component: LiveFootballComponent, title: "M Live Football | Live scores, tables and goal alerts" },
+  { path: "privacy", component: PrivacyComponent, title: "Privacy | M Live Football" },
+  { path: "**", redirectTo: "football" }
+];
 
 const routes: Routes = [
   { path: "", pathMatch: "full", component: PortfolioComponent, title: "Modilabs | Ifedayo Ademodi, Software Engineer" },
@@ -42,7 +49,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled', scrollOffset: [0, 72], onSameUrlNavigation: 'reload' })],
+  imports: [RouterModule.forRoot(FOOTBALL_ONLY ? footballRoutes : routes, { scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled', scrollOffset: [0, 72], onSameUrlNavigation: 'reload' })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

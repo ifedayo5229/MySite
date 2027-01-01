@@ -12,12 +12,12 @@
       <label>Name (optional)<input name="name" maxlength="60" autocomplete="name"></label>
       <label>Email, if you want a reply (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
       <button class="send" type="submit" [disabled]="state === 'sending'">{{ state === 'sending' ? 'Sending' : 'Send suggestion' }}</button>
-      <p class="how" *ngIf="state === 'failed'" role="alert">Your suggestion was not sent. Please try again{{ app.inApp ? '' : ', or email me with the link below' }}.</p>
+      <p class="how" *ngIf="state === 'failed'" role="alert">Your suggestion was not sent. Please try again{{ app.footballOnly ? '' : ', or email me with the link below' }}.</p>
     </form>
   </ng-container>
 
-  <p class="bottom" *ngIf="app.inApp"><a routerLink="/privacy">Privacy</a></p>
-  <div class="bottom" *ngIf="!app.inApp">
+  <p class="bottom" *ngIf="app.footballOnly"><a routerLink="/privacy">Privacy</a></p>
+  <div class="bottom" *ngIf="!app.footballOnly">
     <p>Ifedayo Ademodi, full stack software engineer</p>
     <nav aria-label="Footer">
       <a href="https://github.com/ifedayo5229?tab=repositories" target="_blank" rel="noopener">GitHub</a>

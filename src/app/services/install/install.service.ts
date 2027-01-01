@@ -1,6 +1,7 @@
 import { Injectable, isDevMode } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { FOOTBALL_ONLY } from '../../site-mode';
 
 /** Chrome and Edge give a page this event when it can be installed. */
 interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }>; }
@@ -11,11 +12,14 @@ export class InstallService {
   football = false;
   /** True inside the Android app, which shows only football. It opens the site with app=android. */
   readonly inApp: boolean;
+  /** Hides the portfolio's menu and links. */
+  readonly footballOnly: boolean;
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
     if (new URLSearchParams(location.search).get('app') === 'android' || document.referrer.startsWith('android-app://ng.com.modilabs.football')) sessionStorage.setItem('app', 'android');
     this.inApp = sessionStorage.getItem('app') === 'android';
+    this.footballOnly = FOOTBALL_ONLY || this.inApp;
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       this.prompt = e as InstallPrompt;
@@ -26,7 +30,7 @@ export class InstallService {
   start(): void {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe(e => {
       const football = /^\/football\b/.test(e.urlAfterRedirects);
-      this.describe(football);
+      this.describe(football || FOOTBALL_ONLY);
       if (this.inApp && !football && !/^\/privacy\b/.test(e.urlAfterRedirects)) this.router.navigateByUrl('/football', { replaceUrl: true });
     });
     if (!isDevMode() && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* The site works without it. */ });
