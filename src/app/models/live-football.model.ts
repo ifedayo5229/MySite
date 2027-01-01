@@ -15,7 +15,7 @@ export interface League {
   superSport?: boolean;
 }
 
-export interface MatchTeam { id: string; name: string; logo?: string; score: string; winner: boolean;
+export interface MatchTeam { id: string; name: string; shortName?: string; logo?: string; score: string; winner: boolean;
   /** Last five results, such as "WWDLW". */
   form?: string;
   /** Finished games in the league. Missing for cup ties. */

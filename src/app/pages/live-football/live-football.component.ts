@@ -380,7 +380,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.sharing = match.id;
     this.shareNote = null;
     try {
-      const done = await this.card.share(match, this.league.name, this.changes[match.id]?.lines ?? []);
+      const done = match.state === 'pre'
+        ? await this.card.send(await this.card.flier(match, this.league.name, 'status'), this.card.caption(match))
+        : await this.card.share(match, this.league.name, this.changes[match.id]?.lines ?? []);
       if (done === 'saved') this.shareNote = { matchId: match.id, text: 'The picture is in your downloads, ready to post.' };
     } catch {
       this.shareNote = { matchId: match.id, text: 'The picture was not made. Please try again.' };

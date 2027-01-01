@@ -65,7 +65,9 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(self.clients.matchAll({ type: 'window' }).then(pages => {
+    const url = event.notification.data?.url ?? '/football';
     const open = pages.find(p => new URL(p.url).pathname === '/football');
-    return open ? open.focus() : self.clients.openWindow(event.notification.data?.url ?? '/football');
+    // A flier reminder needs its own address. For a goal, the page that is open will do.
+    return open && !url.includes('flier=') ? open.focus() : self.clients.openWindow(url);
   }));
 });

@@ -5,6 +5,7 @@
     <h1 class="title">Live football</h1>
     <p class="cdk-visually-hidden" aria-live="polite">{{ announcement }}</p>
 
+    <app-flier-panel></app-flier-panel>
     <app-live-now (see)="pickLeague($event.league, $event.day); matches.scrollIntoView()"></app-live-now>
     <app-install-card></app-install-card>
 
@@ -97,7 +98,7 @@
                 <button (click)="toggle(m, 'hub')" [attr.aria-expanded]="openId === m.id && view === 'hub'">
                   Match hub<mat-icon>{{ openId === m.id && view === 'hub' ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </button>
-                <button *ngIf="m.hasScore" (click)="share(m)" [disabled]="sharing === m.id"><mat-icon>share</mat-icon>{{ sharing === m.id ? 'Making the picture' : 'Share' }}</button>
+                <button *ngIf="m.hasScore || m.state === 'pre'" (click)="share(m)" [disabled]="sharing === m.id"><mat-icon>share</mat-icon>{{ sharing === m.id ? 'Making the picture' : 'Share' }}</button>
                 <ng-container *ngIf="highlights(m) as h"><a *ngIf="h.url" [href]="h.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ h.label }}</a><span class="soon" *ngIf="!h.url">{{ h.label }}</span></ng-container>
                 <button *ngIf="m.hasScore" (click)="toggle(m, 'commentary')" [attr.aria-expanded]="openId === m.id && view === 'commentary'">
                   {{ m.state === 'in' ? 'Live commentary' : 'Commentary' }}<mat-icon>{{ openId === m.id && view === 'commentary' ? 'expand_less' : 'expand_more' }}</mat-icon>

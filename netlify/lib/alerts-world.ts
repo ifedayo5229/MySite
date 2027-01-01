@@ -19,12 +19,11 @@ export function realAlertsWorld(deployContext: string): AlertsWorld {
     },
     now: () => Date.now(),
     newKeys: () => webpush.generateVAPIDKeys(),
-    send: async (to, text, keys) => {
+    send: async (to, text, keys, keepSeconds) => {
       try {
         const answer = await webpush.sendNotification(to, text, {
           vapidDetails: { subject: 'https://modilabs.com.ng', ...keys },
-          // A phone that is off or out of reach does not want the goal much later.
-          TTL: 20 * 60, urgency: 'high', timeout: 8000
+          TTL: keepSeconds, urgency: 'high', timeout: 8000
         });
         return answer.statusCode;
       } catch (error: any) {

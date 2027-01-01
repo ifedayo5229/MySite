@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Match } from '../../models/live-football.model';
+import { Shape, drawFlier, flierCaption } from './match-flier';
 
 const LINK = 'https://modilabs.com.ng/live';
 /** The shape of a phone screen, as WhatsApp Status shows it. */
@@ -12,23 +13,46 @@ const MAX_SCORERS = 6;
 export class ShareCardService {
   /** Gives "saved" where there is no share menu, and the picture was downloaded instead. */
   async share(match: Match, league: string, changes: string[]): Promise<'shared' | 'saved' | 'closed'> {
-    const blob = await this.draw(match, league, changes);
-    const name = `${match.home.name} ${match.away.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const file = new File([blob], `m-live-football-${name}.png`, { type: 'image/png' });
+    return this.send(new File([await this.draw(match, league, changes)], `${this.fileName(match)}.png`, { type: 'image/png' }), LINK);
+  }
+
+  /** A flier for a match that has not started. */
+  async flier(match: Match, league: string, shape: Shape): Promise<File> {
+    const icon = await this.ready('/assets/app/football-512.png');
+    const canvas = drawFlier(match, league, shape, icon, LINK);
+    const blob = await new Promise<Blob>((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('No picture')), 'image/jpeg', 0.92));
+    return new File([blob], `${this.fileName(match)}-${shape}.jpg`, { type: 'image/jpeg' });
+  }
+
+  caption(match: Match): string { return flierCaption(match, LINK); }
+
+  /** Sharing must start soon after a tap, so make the file before asking for one. */
+  async send(file: File, text: string): Promise<'shared' | 'saved' | 'closed'> {
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], text: LINK });
+        await navigator.share({ files: [file], text });
         return 'shared';
       } catch (error) {
         if ((error as Error).name === 'AbortError') return 'closed';
       }
     }
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    link.href = URL.createObjectURL(file);
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     return 'saved';
+  }
+
+  private fileName(match: Match): string {
+    return `m-live-football-${`${match.home.name} ${match.away.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  }
+
+  /** Loads the fonts and the app's icon. */
+  private async ready(icon: string): Promise<HTMLImageElement | null> {
+    const fonts = ['40px Anton', '40px "IBM Plex Sans"', '500 40px "IBM Plex Sans"', '600 40px "IBM Plex Sans"', '40px "IBM Plex Mono"', '500 40px "IBM Plex Mono"'];
+    const [image] = await Promise.all([this.image(icon), ...fonts.map(f => document.fonts.load(f).catch(() => null))]);
+    return image;
   }
 
   private async draw(match: Match, league: string, changes: string[]): Promise<Blob> {
@@ -36,10 +60,7 @@ export class ShareCardService {
     canvas.width = W;
     canvas.height = H;
     const c = canvas.getContext('2d')!;
-    const [icon] = await Promise.all([
-      this.image('/assets/app/football-192.png'),
-      ...['40px Anton', '40px "IBM Plex Sans"', '600 40px "IBM Plex Sans"', '40px "IBM Plex Mono"'].map(f => document.fonts.load(f).catch(() => null))
-    ]);
+    const icon = await this.ready('/assets/app/football-192.png');
 
     c.fillStyle = DARK;
     c.fillRect(0, 0, W, H);

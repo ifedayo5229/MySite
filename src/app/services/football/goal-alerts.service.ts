@@ -4,6 +4,7 @@ import { InstallService } from '../install/install.service';
 
 const KEY = 'football-alerts';
 const CLOSED_KEY = 'football-alerts-closed';
+const FLIERS_KEY = 'football-flier-reminders';
 /** How often to tell the site again, in case it lost this browser. */
 const RENEW_MS = 7 * 24 * 60 * 60_000;
 
@@ -16,6 +17,8 @@ export class GoalAlertsService {
   on = this.read();
   /** What this browser gets alerts for while the page is closed. Null when it cannot. */
   closed: (AlertTarget & { at: number }) | null = this.readClosed();
+  /** True when this browser is reminded to post a flier before each big match. */
+  fliers = this.readFliers();
   private busy: Promise<void> = Promise.resolve();
   private audio?: AudioContext;
 
@@ -60,17 +63,39 @@ export class GoalAlertsService {
     if (!target) {
       if (mine) {
         await this.post({ endpoint: mine.endpoint, off: true }).catch(() => { /* The site drops it at the next goal. */ });
-        await mine.unsubscribe();
+        if (!this.fliers) await mine.unsubscribe();
       }
       return null;
     }
     if (this.soundOnly) return null;
-    if (!mine) {
-      const { key } = await fetch('/api/alerts').then(r => r.json());
-      mine = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    }
+    mine ??= await this.subscribe(worker);
     await this.post({ ...mine.toJSON(), target: target.id, app: this.app.inApp });
     return { id: target.id, name: target.name, at: Date.now() };
+  }
+
+  /** Turns the flier reminders on or off, and gives a sentence that says how it went. */
+  async remindFliers(on: boolean): Promise<string> {
+    const failed = 'That did not go through. Please try again.';
+    let answer = '';
+    if (on && 'Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+    this.busy = this.busy.then(async () => {
+      const worker = await navigator.serviceWorker?.getRegistration();
+      if (!worker?.pushManager || !('Notification' in window)) { answer = 'This browser cannot show reminders. On an iPhone, install the app first.'; return; }
+      if (on && this.soundOnly) { answer = 'Notifications are blocked. Allow them for this site in your browser settings, then try again.'; return; }
+      const mine = await worker.pushManager.getSubscription() ?? (on ? await this.subscribe(worker) : null);
+      if (mine) await this.post({ ...mine.toJSON(), fliers: on, app: this.app.inApp });
+      if (!on && mine && !this.closed) await mine.unsubscribe();
+      this.zone.run(() => this.fliers = on);
+      try { localStorage.setItem(FLIERS_KEY, on ? 'on' : 'off'); } catch { }
+      answer = on ? 'Done. You will be reminded before the next big match.' : 'Reminders are off.';
+    }).catch(() => { answer = failed; });
+    await this.busy;
+    return answer;
+  }
+
+  private async subscribe(worker: ServiceWorkerRegistration): Promise<PushSubscription> {
+    const { key } = await fetch('/api/alerts').then(r => r.json());
+    return worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   }
 
   private async post(body: object): Promise<void> {
@@ -140,6 +165,10 @@ export class GoalAlertsService {
 
   private readClosed(): GoalAlertsService['closed'] {
     try { return JSON.parse(localStorage.getItem(CLOSED_KEY) ?? 'null'); } catch { return null; }
+  }
+
+  private readFliers(): boolean {
+    try { return localStorage.getItem(FLIERS_KEY) === 'on'; } catch { return false; }
   }
 
   private read(): boolean {

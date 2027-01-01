@@ -200,7 +200,7 @@ export class LiveScoresService {
   }
 
   private toTeam(c: any): MatchTeam {
-    return { id: c.team.id, name: c.team.displayName, logo: c.team.logo, score: c.score, winner: !!c.winner, form: c.form, games: this.toGames(c.records) };
+    return { id: c.team.id, name: c.team.displayName, shortName: c.team.shortDisplayName, logo: c.team.logo, score: c.score, winner: !!c.winner, form: c.form, games: this.toGames(c.records) };
   }
 
   /** "5-1-11" is 17 games. */
