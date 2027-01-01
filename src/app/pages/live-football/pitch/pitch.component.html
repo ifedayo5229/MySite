@@ -1,0 +1,20 @@
+<div class="pitch">
+  <svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 52.5H68M13.8 0V16.5H54.2V0M24.8 0V5.5H43.2V0M13.8 105V88.5H54.2V105M24.8 105V99.5H43.2V105"></path>
+    <ellipse cx="34" cy="52.5" rx="9.15" ry="9.15"></ellipse>
+  </svg>
+  <section *ngFor="let s of sides; trackBy: trackSide" [class.home]="s.home" [attr.aria-label]="s.lineup.team + ', ' + s.lineup.formation">
+    <h3>{{ s.lineup.team }}<span class="mono">{{ s.lineup.formation }}</span></h3>
+    <ul *ngFor="let row of s.rows">
+      <li *ngFor="let p of row" [class.off]="p.wentOff || sentOff(p)">
+        <span class="cdk-visually-hidden">{{ describe(p) }}</span>
+        <span class="shirt" aria-hidden="true">{{ p.number }}
+          <i class="ball" *ngIf="goals(p) as n"><mat-icon>sports_soccer</mat-icon>{{ n > 1 ? n : '' }}</i>
+          <i class="red" *ngIf="sentOff(p)"></i>
+          <i class="sub" *ngIf="p.wentOff"><mat-icon>arrow_downward</mat-icon></i>
+        </span>
+        <span class="name" aria-hidden="true">{{ p.shortName || p.name }}</span>
+      </li>
+    </ul>
+  </section>
+</div>

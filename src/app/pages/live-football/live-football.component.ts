@@ -12,6 +12,7 @@ import { MyClubService } from '../../services/football/my-club.service';
 import { LeaderboardService } from '../../services/football/leaderboard.service';
 import { PicksService } from '../../services/football/picks.service';
 import { Counted, liveTables } from '../../services/football/live-table';
+import { formationRows } from '../../services/football/formation';
 import { GoalChange, goalChange } from '../../services/football/goal-changes';
 import { predict, worth } from '../../services/football/predictor';
 import { ShareCardService } from '../../services/football/share-card.service';
@@ -386,6 +387,9 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     }
     this.sharing = null;
   }
+
+  /** True when both team sheets are complete enough to show on a pitch. Otherwise they are lists. */
+  drawn(details: MatchDetails): boolean { return details.lineups.length === 2 && details.lineups.every(l => !!formationRows(l)); }
 
   closeDetails(): void { this.load(null); }
 

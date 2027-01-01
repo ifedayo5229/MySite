@@ -236,7 +236,7 @@ export class LiveScoresService {
 
   private toLineup(r: any): Lineup {
     const players = (starter: boolean) => r.roster.filter((p: any) => !!p.starter === starter).map((p: any) => ({
-      name: p.athlete?.displayName ?? '', number: p.jersey ?? '', position: p.position?.abbreviation ?? '', cameOn: !!p.subbedIn, wentOff: !!p.subbedOut
+      id: p.athlete?.id, name: p.athlete?.displayName ?? '', shortName: p.athlete?.shortName?.replace(/^\S+\.\s+/, ''), number: p.jersey ?? '', position: p.position?.abbreviation ?? '', cameOn: !!p.subbedIn, wentOff: !!p.subbedOut
     }));
     return { team: r.team?.displayName ?? '', formation: r.formation ?? '', starters: players(true), substitutes: players(false) };
   }
@@ -270,7 +270,7 @@ export class LiveScoresService {
         // "45'+2'" sits at 45.
         position: this.percent(parseInt(minute, 10) || 0, minutes),
         score: d.scoringPlay ? `${goals.home} - ${goals.away}` : '',
-        ...(d.scoringPlay && !d.ownGoal && { playerId: d.athletesInvolved?.[0]?.id })
+        ...(!d.ownGoal && { playerId: d.athletesInvolved?.[0]?.id })
       };
     });
   }

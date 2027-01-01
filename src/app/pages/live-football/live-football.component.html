@@ -110,7 +110,7 @@
               <div class="details" *ngIf="openId === m.id && view === 'hub'" role="region" [attr.aria-label]="'Match hub, ' + m.home.name + ' v ' + m.away.name" [style.max-height]="'none'">
                 <app-match-hub [match]="m" [league]="league" [details]="details" [chance]="predictions[m.id]" [change]="changes[m.id]" [highlights]="highlights(m)"></app-match-hub>
               </div>
-              <div class="details" *ngIf="openId === m.id && view !== 'hub'" tabindex="0" role="region" [attr.aria-label]="(view === 'teams' ? 'Line-ups and stats, ' : 'Commentary, ') + m.home.name + ' v ' + m.away.name">
+              <div class="details" *ngIf="openId === m.id && view !== 'hub'" [style.max-height]="view === 'teams' ? 'none' : null" [attr.tabindex]="view === 'teams' ? null : 0" role="region" [attr.aria-label]="(view === 'teams' ? 'Line-ups and stats, ' : 'Commentary, ') + m.home.name + ' v ' + m.away.name">
                 <p class="note" *ngIf="!details && !detailsFailed" role="status">Loading</p>
                 <p class="note" *ngIf="!details && detailsFailed" role="alert">This did not load. Select it again to retry.</p>
                 <ng-container *ngIf="details as d">
@@ -123,10 +123,11 @@
                   </ng-container>
                   <ng-container *ngIf="view === 'teams'">
                     <p class="note" *ngIf="!d.lineups.length">{{ m.state === 'pre' ? 'Line-ups are usually announced about an hour before kick-off.' : 'There are no line-ups for this match.' }}</p>
+                    <app-pitch *ngIf="drawn(d)" [lineups]="d.lineups" [events]="m.events"></app-pitch>
                     <div class="lineups" *ngIf="d.lineups.length">
                       <div *ngFor="let l of d.lineups">
-                        <h3>{{ l.team }}<span class="mono" *ngIf="l.formation">{{ l.formation }}</span></h3>
-                        <ng-container *ngTemplateOutlet="squad; context: { $implicit: l.starters }"></ng-container>
+                        <h3>{{ l.team }}<span class="mono" *ngIf="l.formation && !drawn(d)">{{ l.formation }}</span></h3>
+                        <ng-container *ngIf="!drawn(d)"><ng-container *ngTemplateOutlet="squad; context: { $implicit: l.starters }"></ng-container></ng-container>
                         <h4>Substitutes</h4>
                         <ng-container *ngTemplateOutlet="squad; context: { $implicit: l.substitutes }"></ng-container>
                       </div>

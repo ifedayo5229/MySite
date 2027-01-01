@@ -55,7 +55,7 @@ export interface MatchEvent {
   position: number;
   /** The score once this goal went in. Empty for a red card. */
   score: string;
-  /** Who scored. Missing for own goals. */
+  /** Who scored or was sent off. Missing for own goals. */
   playerId?: string;
 }
 
@@ -98,7 +98,16 @@ export interface TopPlayers { goals: Scorer[]; assists: Scorer[]; }
 
 export interface CommentaryLine { minute: string; text: string; goal: boolean; }
 
-export interface Player { name: string; number: string; position: string; cameOn: boolean; wentOff: boolean; }
+export interface Player {
+  id?: string;
+  name: string;
+  /** Without the first name. */
+  shortName?: string;
+  number: string;
+  position: string;
+  cameOn: boolean;
+  wentOff: boolean;
+}
 
 export interface Lineup { team: string; formation: string; starters: Player[]; substitutes: Player[]; }
 
