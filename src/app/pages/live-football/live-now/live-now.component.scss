@@ -19,3 +19,4 @@ li button { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 
   em { font-weight: 600; color: var(--accent-text); }
   strong { font-size: 19px; white-space: nowrap; }
   .home { text-align: right; } }
+@media (max-width: 600px) { :host { margin-top: 12px; } .toggle { min-height: 44px; padding: 0 14px; font-size: 15px; } }

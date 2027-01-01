@@ -4,3 +4,4 @@
   mat-icon { flex: none; width: 28px; height: 28px; font-size: 28px; color: var(--accent-text); } }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 10px; color: var(--muted); &:hover { color: var(--ink); } }
 p { flex-basis: 100%; padding: 12px 24px 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+@media (max-width: 600px) { .card { margin-top: 12px; } .install { gap: 12px; padding: 8px 4px 8px 14px; font-size: 14px; line-height: 1.35; b { font-size: 15px; } mat-icon { width: 24px; height: 24px; font-size: 24px; } } .close { margin-right: 4px; } }

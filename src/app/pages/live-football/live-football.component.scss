@@ -1,6 +1,6 @@
 main { padding-block: 48px 88px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px;
-  button { min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-family: var(--mono); font-size: 15px; white-space: nowrap;
+  button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-family: var(--mono); font-size: 14px; white-space: nowrap;
     &:hover { border-color: var(--ink); }
     &[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); } } }
 
@@ -164,4 +164,23 @@ iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; back
   .goal { gap: 10px; margin: -18px -14px 18px; padding: 12px 14px; .shout { font-size: 30px; } b { font-size: 16px; } button { margin-right: -8px; } }
   .wide { display: none; }
   .lineups, .club-report .facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+// Phones: smaller headings and less empty space, so that more matches fit. Small text and tap targets keep their size.
+@media (max-width: 600px) {
+  main { padding-block: 18px 48px; }
+  .title { font-size: 26px; }
+  .tabs { gap: 6px; margin-block: 12px 14px; }
+  .day { margin-bottom: 10px; h2 { min-width: 140px; font-size: 18px; } }
+  .matches { gap: 10px; > li { padding: 14px 12px 6px; } }
+  .goal { margin: -14px -12px 14px; }
+  .team { gap: 4px; }
+  .result strong { font-size: 24px; }
+  .timeline { margin-top: 4px; }
+  .events { margin-top: 2px; line-height: 1.45; li { width: calc(50% - 10px); } }
+  .meta { margin-top: 8px; }
+  .chances { margin-top: 10px; }
+  .toggles { justify-content: space-evenly; gap: 0 12px; margin-top: 2px; font-family: var(--body); }
+  .tables { margin-top: 24px; }
+  .box { gap: 10px; padding: 16px 14px; }
 }
