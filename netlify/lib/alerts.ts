@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { LEAGUES } from '../../src/app/services/football/leagues';
 import { bigMatch, nigerianTime } from '../../src/app/services/football/big-match';
 import { OWNER_HASH } from '../../src/app/services/owner/owner-hash';
@@ -14,6 +14,7 @@ export interface AlertsWorld {
   store: Store;
   fetchJson(url: string): Promise<any>;
   now(): number;
+  wait(ms: number): Promise<void>;
   newKeys(): Keys;
   /** Gives the push service's answer: 404 and 410 mean the browser is gone. */
   send(to: Subscription, text: string, keys: Keys, keepSeconds: number): Promise<number>;
@@ -22,10 +23,14 @@ export interface AlertsWorld {
 interface Seen {
   at: number;
   scores: Record<string, [number, number]>;
+  /** True when a match was being played. */
+  playing?: boolean;
   /** The cards, substitutions and missed penalties already seen in each match. */
   extras?: Record<string, string[]>;
   /** The matches whose own page was read, which has the substitutions and missed penalties. */
   read?: string[];
+  /** When a score first looked lower. The feed can show an old score again for a moment. */
+  dips?: Record<string, number>;
 }
 
 /** What a browser can hear about besides goals. */
@@ -46,6 +51,10 @@ const GOAL_SECONDS = 20 * 60;
 const REMIND_MS = 65 * 60_000;
 const TOO_LATE_MS = 10 * 60_000;
 const MAX_FLIERS = 200;
+/** The feed keeps an answer for 3 seconds, so looking more often finds nothing sooner. */
+const LOOK_MS = 5_000;
+/** A goal is ruled out only when the lower score has stayed this long. */
+const DIP_MS = 20_000;
 
 /*
  * What is stored:
@@ -107,7 +116,33 @@ async function forget(store: Store, target: string, id: string, gone = true): Pr
   if (gone) await store.delete(`who/${id}`);
 }
 
-/** Compares the scores with those of a minute ago, and alerts everyone who follows a club or league with a new goal. */
+/** Checks again and again while a match is on and someone wants alerts. Gives false when there is nothing to keep watching. */
+export async function watchGoals(world: AlertsWorld, forMs: number): Promise<boolean> {
+  const end = world.now() + forMs;
+  for (;;) {
+    const started = world.now();
+    try {
+      await checkGoals(world);
+      const seen: Seen | null = await world.store.get('seen');
+      if (!seen?.playing || !(await world.store.list('who/')).length) return false;
+    } catch (error) { console.error(error); }
+    const next = Math.max(started + LOOK_MS, world.now());
+    if (next >= end) return true;
+    await world.wait(next - world.now());
+  }
+}
+
+/** Lets one of the site's own functions start another, and nobody else. */
+export async function password(world: AlertsWorld): Promise<string> {
+  return createHash('sha256').update(`watch ${(await getKeys(world)).privateKey}`).digest('hex');
+}
+
+export async function isOurs(world: AlertsWorld, given: string | null): Promise<boolean> {
+  const right = Buffer.from(await password(world)), other = Buffer.from(given ?? '');
+  return right.length === other.length && timingSafeEqual(right, other);
+}
+
+/** Compares the scores with those of the last look, and alerts everyone who follows a club or league with a new goal. */
 export async function checkGoals(world: AlertsWorld): Promise<number> {
   const { store } = world;
   const [feed, before] = await Promise.all([world.fetchJson(FEED), store.get('seen') as Promise<Seen | null>]);
@@ -115,21 +150,30 @@ export async function checkGoals(world: AlertsWorld): Promise<number> {
   const matches = (feed.events ?? []).map(toMatch);
   // A problem with a reminder must not hold up the goals.
   await remind(world, matches).catch(error => console.error(error));
-  const scores = Object.fromEntries(matches.map((m: Playing) => [m.id, [m.home.score, m.away.score]]));
+  const dips: Record<string, number> = {};
+  const scores: Seen['scores'] = Object.fromEntries(matches.map((m: Playing) => {
+    const old = before?.scores[m.id], score: [number, number] = [m.home.score, m.away.score];
+    if (!old || (score[0] >= old[0] && score[1] >= old[1])) return [m.id, score];
+    const since = before?.dips?.[m.id] ?? now;
+    if (now - since >= DIP_MS) return [m.id, score];
+    dips[m.id] = since;
+    return [m.id, old];
+  }));
   const { extras, read, fresh } = await findExtras(world, matches, before);
   const playing = matches.some((m: Playing) => m.state === 'in');
   // Saved before sending: if this stops halfway, an alert is missed rather than sent twice.
-  if (playing || JSON.stringify([scores, extras]) !== JSON.stringify([before?.scores, before?.extras])) await store.set('seen', { at: now, scores, extras, read });
+  if (playing || playing !== !!before?.playing || JSON.stringify([scores, extras, dips]) !== JSON.stringify([before?.scores, before?.extras, before?.dips ?? {}])) await store.set('seen', { at: now, playing, scores, extras, read, dips });
   if (!before) return 0;
 
   const late = now - before.at > GAP_MS;
   const news: { m: Playing; note: Omit<Note, 'url'>; kind?: Kind }[] = matches.filter((m: Playing) => m.state === 'in' || (m.state === 'post' && !late))
-    .flatMap((m: Playing) => [...toNotes(m, before.scores[m.id]).map(note => ({ m, note })), ...extraNotes(m, fresh[m.id] ?? [])]);
+    .flatMap((m: Playing) => [...(dips[m.id] ? [] : toNotes(m, before.scores[m.id])).map(note => ({ m, note })), ...extraNotes(m, fresh[m.id] ?? [])]);
   if (!news.length) return 0;
 
   const keys = await getKeys(world);
   const jobs: (() => Promise<boolean>)[] = [];
   for (const { m, note, kind } of news) {
+    console.log(`${note.title}, ${m.status}`);
     for (const target of targets(m)) {
       const people = kind ? (await store.list(`also/${kind}/${target}/`)).map(k => k.slice(`also/${kind}/`.length)).map(k => `to/${k}`) : await store.list(`to/${target}/`);
       for (const key of people) jobs.push(() => deliver(world, keys, key, target, note));
@@ -148,7 +192,7 @@ function targets(m: Playing): string[] {
   return [`club-${m.home.id}`, `club-${m.away.id}`, ...(m.league ? [`league-${m.league}`, 'all'] : [])];
 }
 
-/** Finds the cards, substitutions and missed penalties that were not there a minute ago. */
+/** Finds the cards, substitutions and missed penalties that were not there at the last look. */
 async function findExtras({ store, fetchJson }: AlertsWorld, matches: Playing[], before: Seen | null): Promise<{ extras: Record<string, string[]>; read: string[]; fresh: Record<string, Extra[]> }> {
   const wanted = new Set((await Promise.all([store.list('also/sub/'), store.list('also/pen/')])).flat().map(key => key.split('/')[2]));
   const extras: Record<string, string[]> = {}, fresh: Record<string, Extra[]> = {}, read: string[] = [];

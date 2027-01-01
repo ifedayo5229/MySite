@@ -18,6 +18,7 @@ export function realAlertsWorld(deployContext: string): AlertsWorld {
       return answer.json();
     },
     now: () => Date.now(),
+    wait: ms => new Promise(done => setTimeout(done, ms)),
     newKeys: () => webpush.generateVAPIDKeys(),
     send: async (to, text, keys, keepSeconds) => {
       try {
