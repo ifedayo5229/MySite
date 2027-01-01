@@ -8,6 +8,8 @@ const H = 1920, FPS = 30;
 /** TikTok covers the right edge with buttons, and the bottom with the caption. Nothing that matters goes there. */
 const LEFT = 120, RIGHT = W - LEFT, WIDE = RIGHT - LEFT;
 const WIPE = 0.5;
+/** By now the opening scene has everything on it. */
+const OPENED = 1.5;
 const bold = (size: number) => `600 ${size}px "IBM Plex Sans", sans-serif`;
 const DIM = 'rgba(246,247,242,.72)';
 
@@ -75,7 +77,8 @@ export async function makeVideo(match: Match, league: string, facts: MatchFacts,
       c.drawImage(pitch, 0, 0);
       top(c, icon, link, now / long);
       c.save();
-      scenes[at].draw(c, t);
+      // The first frame is the cover, so the opening is already in place when the video starts.
+      scenes[at].draw(c, at ? t : t + OPENED);
       c.restore();
       if (at < scenes.length - 1 && t > scenes[at].seconds - WIPE / 2) wipe(c, (t - scenes[at].seconds + WIPE / 2) / WIPE);
       else if (at && t < WIPE / 2) wipe(c, 0.5 + t / WIPE);
@@ -94,7 +97,7 @@ export async function makeVideo(match: Match, league: string, facts: MatchFacts,
   return toMp4(frames, settings, W, H, FPS);
 }
 
-const FORMAT = { width: W, height: H, bitrate: 9_000_000, framerate: FPS, avc: { format: 'avc' as const } };
+const FORMAT = { width: W, height: H, bitrate: 7_000_000, framerate: FPS, avc: { format: 'avc' as const } };
 
 async function format(): Promise<string> {
   for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
@@ -385,7 +388,7 @@ function beforeScenes(match: Match, league: string, facts: MatchFacts, chance: P
   const games = Math.max(facts.home.length, facts.away.length), [lines, , axis] = seasonLines(facts);
   const choice = pick?.choice ?? likeliest(chance), score = choice && chance?.scores?.[choice];
   return [
-    { seconds: 2.8, draw: (c, t) => {
+    { seconds: 2.2, draw: (c, t) => {
       title(c, 'Who wins?', t);
       facing(c, match, 'V', t, [650, 900, 1150], 250, 125);
       question(c, `${nigerianTime(time)} ${nigerianWhen(time, Date.now())}, Nigerian time`, t, 0.9, 1345);
@@ -428,7 +431,7 @@ function matchScenes(match: Match, league: string, facts: MatchFacts, pick: Pick
     ...facts.measures.map(m => ({ label: m.label, home: m.home + m.unit, away: m.away + m.unit, sizes: [m.home, m.away] as [number, number] }))].slice(0, 4);
   const settled = pick?.result === 'won' || pick?.result === 'lost';
   return [
-    { seconds: 2.8, draw: (c, t) => {
+    { seconds: 2.2, draw: (c, t) => {
       title(c, status, t);
       facing(c, match, `${match.home.score} - ${match.away.score}`, t, [630, 910, 1190], 240, 142);
       question(c, league, t, 0.9, 1385);
