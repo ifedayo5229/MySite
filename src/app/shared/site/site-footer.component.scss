@@ -1,6 +1,7 @@
 :host { display: block; margin-top: auto; background: var(--deep); color: var(--deep-muted); font-family: var(--mono); font-size: 14px; }
 .wrap { padding-block: 24px; }
 .bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; }
+nav.bottom { justify-content: flex-start; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 a { padding: 10px 0; color: var(--deep-ink); &:hover { text-decoration: underline; text-underline-offset: 4px; } }
 .extra { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }

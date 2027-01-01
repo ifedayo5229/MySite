@@ -16,7 +16,11 @@
     </form>
   </ng-container>
 
-  <p class="bottom" *ngIf="app.football"><a routerLink="/privacy">Privacy</a></p>
+  <nav class="bottom" *ngIf="app.football" aria-label="Footer">
+    <a href="https://x.com/ModilabsSport" target="_blank" rel="noopener">X (Twitter)</a>
+    <a href="https://www.tiktok.com/@modilabssport" target="_blank" rel="noopener">TikTok</a>
+    <a routerLink="/privacy">Privacy</a>
+  </nav>
   <div class="bottom" *ngIf="!app.football">
     <p>Ifedayo Ademodi, full stack software engineer</p>
     <nav aria-label="Footer">
