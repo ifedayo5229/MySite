@@ -18,5 +18,7 @@ nav { display: flex; gap: 4px; margin: 0 auto; font-family: var(--mono); font-si
     a { padding: 12px 0; font-size: 17px; } }
 }
 @media (max-width: 560px) { .btn { display: none; } .me { gap: 10px; } }
+/* The name takes two lines on phones, to leave room for the icons. */
+@media (max-width: 430px) { .alone { font-size: 17px; line-height: 1.1; span { width: min-content; white-space: normal; } } }
 .phone-only { display: none; }
 @media (max-width: 560px) { .phone-only { display: block; } }
