@@ -1,8 +1,8 @@
 import { isOurs, watchGoals } from '../lib/alerts';
 import { realAlertsWorld } from '../lib/alerts-world';
 
-/** From where check-goals stops until the next one starts. */
-const WATCH_MS = 31_000;
+/** Netlify stops this after 30 seconds, and being stopped halfway could lose an alert. */
+const WATCH_MS = 26_000;
 
 /** The second half of each minute while a match is on. Only check-goals can start it. */
 export default async (request: Request, context: { deploy: { context: string } }): Promise<Response> => {
