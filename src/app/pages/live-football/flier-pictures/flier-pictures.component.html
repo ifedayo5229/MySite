@@ -1,0 +1,10 @@
+<ul>
+  <li *ngFor="let p of pictures; trackBy: trackShape">
+    <img [src]="p.url" [alt]="'Flier for ' + p.name" [width]="270" [height]="p.shape === 'status' ? 480 : 270">
+    <button class="main" (click)="share(p.file)"><mat-icon>share</mat-icon>Share</button>
+    <span>{{ p.name }}</span>
+  </li>
+</ul>
+<p class="caption">{{ caption }}</p>
+<button (click)="copy()"><mat-icon>content_copy</mat-icon>Copy caption</button>
+<p *ngIf="note" role="status">{{ note }}</p>

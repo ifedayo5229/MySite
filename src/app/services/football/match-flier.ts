@@ -2,9 +2,11 @@ import { Match } from '../../models/live-football.model';
 import { clock, nigerianTime, nigerianWhen } from './big-match';
 
 export type Shape = 'status' | 'square';
-const W = 1080, MID = W / 2;
-const INK = '#f6f7f2', ACCENT = '#d63e14', HAND = '#ff6a3d';
-const SANS = '"IBM Plex Sans", sans-serif';
+export const W = 1080, MID = W / 2;
+export const INK = '#f6f7f2', ACCENT = '#d63e14', HAND = '#ff6a3d';
+export const anton = (size: number) => `${size}px Anton, sans-serif`;
+export const sans = (size: number) => `500 ${size}px ${SANS}`;
+export const SANS = '"IBM Plex Sans", sans-serif';
 /** Where things go on each shape. Names are measured from the middle of their letters. */
 const LAYOUTS = {
   status: { height: 1920, brand: 202, brandSize: 46, top: 286, home: 530, away: 1400, nameSize: 300, middle: 965, radius: 255, small: 30, foot: 1626, link: 1723, linkSize: 46 },
@@ -28,28 +30,12 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
   const c = canvas.getContext('2d')!;
   const time = match.kickoff.getTime();
   const when = nigerianWhen(time, Date.now());
-  const text = (words: string, x: number, y: number, font: (size: number) => string, size: number, width: number) => {
-    c.font = font(size);
-    c.font = font(Math.min(size, Math.floor(size * width / c.measureText(words).width)));
-    c.fillText(words, x, y);
-  };
-  const anton = (size: number) => `${size}px Anton, sans-serif`;
-  const sans = (size: number) => `500 ${size}px ${SANS}`;
 
   grass(c, at.height, at.middle, at.radius);
   dial(c, at.middle, at.radius, time);
 
-  c.textBaseline = 'middle';
-  const brand = 'M LIVE FOOTBALL', box = at.brandSize * 1.4;
-  c.font = anton(at.brandSize);
-  const left = MID - (box + 20 + c.measureText(brand).width) / 2;
+  brand(c, icon, at.brand, at.brandSize);
   if (icon) {
-    c.save();
-    c.beginPath();
-    c.roundRect(left, at.brand - box / 2, box, box, 14);
-    c.clip();
-    c.drawImage(icon, left, at.brand - box / 2, box, box);
-    c.restore();
     const ball = at.radius * 0.4, size = ball / BALL;
     c.save();
     c.beginPath();
@@ -65,9 +51,6 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
     c.restore();
   }
   c.fillStyle = INK;
-  c.fillText(brand, left + box + 20, at.brand + 2);
-
-  c.textAlign = 'center';
   const names = [match.home, match.away].map(t => (t.shortName ?? t.name).toUpperCase());
   c.font = anton(at.nameSize);
   // Both names share a size, unless one is so long that the other would look lost.
@@ -83,8 +66,8 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
   const side = MID - at.radius, room = side - 50;
   const big = shape === 'status' ? 92 : 80;
   const tall = shape === 'status';
-  text(tall ? 'KICK-OFF' : when === 'tonight' || when === 'today' ? when.toUpperCase() : when.split(' ')[0].toUpperCase().replace(',', ''), side / 2, at.middle - 66, anton, tall ? 72 : big, room);
-  text(nigerianTime(time).toUpperCase(), W - side / 2, at.middle - 66, anton, big, room);
+  text(c, tall ? 'KICK-OFF' : when === 'tonight' || when === 'today' ? when.toUpperCase() : when.split(' ')[0].toUpperCase().replace(',', ''), side / 2, at.middle - 66, anton, tall ? 72 : big, room);
+  text(c, nigerianTime(time).toUpperCase(), W - side / 2, at.middle - 66, anton, big, room);
   const under = at.middle + at.small * 1.4;
   const venue = match.venue.split(',')[0];
   const place = tall ? venue || league : league;
@@ -92,26 +75,59 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
   // A long name goes on two lines, split at the space nearest its middle.
   const spaces = [...place.matchAll(/ /g)].map(m => m.index!);
   const split = c.measureText(place).width > room * 1.15 ? spaces.sort((a, b) => Math.abs(a - place.length / 2) - Math.abs(b - place.length / 2))[0] : undefined;
-  (split ? [place.slice(0, split), place.slice(split + 1)] : [place]).forEach((words, i) => text(words, side / 2, under + i * at.small * 1.25, sans, at.small, room));
-  text('Nigerian time', W - side / 2, under, sans, at.small, room);
+  (split ? [place.slice(0, split), place.slice(split + 1)] : [place]).forEach((words, i) => text(c, words, side / 2, under + i * at.small * 1.25, sans, at.small, room));
+  text(c, 'Nigerian time', W - side / 2, under, sans, at.small, room);
   if (tall) {
-    text(`${league}, ${when}`, MID, at.top, sans, 38, 900);
-    text('Live score, line-ups and every goal. Free.', MID, at.foot, sans, 38, 900);
+    text(c, `${league}, ${when}`, MID, at.top, sans, 38, 900);
+    text(c, 'Live score, line-ups and every goal. Free.', MID, at.foot, sans, 38, 900);
   }
 
-  const address = link.replace('https://', '');
-  c.font = `500 ${at.linkSize}px "IBM Plex Mono", monospace`;
-  const width = c.measureText(address).width + at.linkSize * 1.8, height = at.linkSize * 2.2;
-  c.fillStyle = ACCENT;
-  c.beginPath();
-  c.roundRect(MID - width / 2, at.link - height / 2, width, height, 16);
-  c.fill();
-  c.fillStyle = INK;
-  c.fillText(address, MID, at.link + 2);
+  address(c, link, at.link, at.linkSize);
   return canvas;
 }
 
-function grass(c: CanvasRenderingContext2D, H: number, middle: number, radius: number): void {
+/** Writes in the current colour, smaller if that is what it takes to fit. */
+export function text(c: CanvasRenderingContext2D, words: string, x: number, y: number, font: (size: number) => string, size: number, width: number): void {
+  c.font = font(size);
+  c.font = font(Math.min(size, Math.floor(size * width / c.measureText(words).width)));
+  c.fillText(words, x, y);
+}
+
+/** The icon and name at the top. Leaves text centred for what follows. */
+export function brand(c: CanvasRenderingContext2D, icon: HTMLImageElement | null, y: number, size: number): void {
+  const name = 'M LIVE FOOTBALL', box = size * 1.4;
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.font = anton(size);
+  const left = MID - (box + 20 + c.measureText(name).width) / 2;
+  if (icon) {
+    c.save();
+    c.beginPath();
+    c.roundRect(left, y - box / 2, box, box, 14);
+    c.clip();
+    c.drawImage(icon, left, y - box / 2, box, box);
+    c.restore();
+  }
+  c.fillStyle = INK;
+  c.fillText(name, left + box + 20, y + 2);
+  c.textAlign = 'center';
+}
+
+/** The site's address on an orange label. */
+export function address(c: CanvasRenderingContext2D, link: string, y: number, size: number): void {
+  const words = link.replace('https://', '');
+  c.textAlign = 'center';
+  c.font = `500 ${size}px "IBM Plex Mono", monospace`;
+  const width = c.measureText(words).width + size * 1.8, height = size * 2.2;
+  c.fillStyle = ACCENT;
+  c.beginPath();
+  c.roundRect(MID - width / 2, y - height / 2, width, height, 16);
+  c.fill();
+  c.fillStyle = INK;
+  c.fillText(words, MID, y + 2);
+}
+
+export function grass(c: CanvasRenderingContext2D, H: number, middle: number, radius: number): void {
   // Always the same grass, whoever draws it.
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

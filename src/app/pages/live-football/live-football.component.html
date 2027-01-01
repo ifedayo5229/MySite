@@ -28,6 +28,8 @@
             </p>
           </div>
 
+          <app-share-games *ngIf="data" [league]="league" [day]="data.day"></app-share-games>
+
           <div class="ghosts" *ngIf="loading" role="status" aria-label="Loading matches">
             <div class="ghost" *ngFor="let _ of [1, 2, 3]"></div>
           </div>

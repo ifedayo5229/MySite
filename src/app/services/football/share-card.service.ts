@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Match } from '../../models/live-football.model';
+import { LeagueMatch, Match } from '../../models/live-football.model';
+import { drawGames, gamesCaption } from './games-flier';
 import { Shape, drawFlier, flierCaption } from './match-flier';
 
 const LINK = 'https://modilabs.com.ng/live';
@@ -19,9 +20,20 @@ export class ShareCardService {
   /** A flier for a match that has not started. */
   async flier(match: Match, league: string, shape: Shape): Promise<File> {
     const icon = await this.ready('/assets/app/football-512.png');
-    const canvas = drawFlier(match, league, shape, icon, LINK);
+    return this.toFile(drawFlier(match, league, shape, icon, LINK), `${this.fileName(match)}-${shape}`);
+  }
+
+  /** One flier with the scores or kick-off times of several games. */
+  async games(games: LeagueMatch[], shape: Shape): Promise<File> {
+    const icon = await this.ready('/assets/app/football-512.png');
+    return this.toFile(drawGames(games, shape, icon, LINK), `m-live-football-${games.length}-games-${shape}`);
+  }
+
+  gamesCaption(games: LeagueMatch[]): string { return gamesCaption(games, LINK); }
+
+  private async toFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
     const blob = await new Promise<Blob>((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('No picture')), 'image/jpeg', 0.92));
-    return new File([blob], `${this.fileName(match)}-${shape}.jpg`, { type: 'image/jpeg' });
+    return new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
   }
 
   caption(match: Match): string { return flierCaption(match, LINK); }

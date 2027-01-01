@@ -1,0 +1,23 @@
+<button class="opener" (click)="toggleOpen()" [attr.aria-expanded]="open"><mat-icon>{{ open ? 'close' : 'share' }}</mat-icon>{{ open ? 'Close' : 'Share several games' }}</button>
+<section *ngIf="open" aria-label="Share several games">
+  <h3>Choose up to {{ max }} games</h3>
+  <fieldset *ngFor="let g of groups; trackBy: trackLeague">
+    <legend>{{ g.league.name }}</legend>
+    <p *ngIf="g.state === 'loading'" role="status">Loading</p>
+    <p *ngIf="g.state === 'failed'" role="alert">These games did not load. <button class="link" (click)="add(g.league)">Try again</button></p>
+    <p *ngIf="g.state === 'ready' && !g.matches.length">No games on this day</p>
+    <label *ngFor="let m of g.matches; trackBy: trackMatch">
+      <input type="checkbox" [checked]="chosen.has(m.id)" [disabled]="!chosen.has(m.id) && chosen.size >= max" (change)="toggle(m)">
+      <span>{{ m.home.name }} {{ m.hasScore ? m.home.score + ' - ' + m.away.score : 'v' }} {{ m.away.name }}</span>
+    </label>
+  </fieldset>
+  <label class="more" *ngIf="others.length">Add games from
+    <select #more (change)="addBySlug(more.value); more.value = ''">
+      <option value="">Choose a league</option>
+      <option *ngFor="let l of others" [value]="l.slug">{{ l.name }}</option>
+    </select>
+  </label>
+  <p class="quiet" *ngIf="chosen.size >= max" role="status">The flier is full. Untick a game to add another.</p>
+  <p *ngIf="failed" role="alert">The flier was not made. Please try again.</p>
+  <app-flier-pictures *ngIf="files.length" [files]="files" [caption]="caption"></app-flier-pictures>
+</section>

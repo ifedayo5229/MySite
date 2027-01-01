@@ -5,15 +5,7 @@
   <p *ngIf="state === 'none'">There is no big match still to come today.</p>
   <ng-container *ngIf="state === 'ready' && game as g">
     <p>{{ g.match.home.name }} v {{ g.match.away.name }}, {{ g.league.name }}, {{ kickoff }} Nigerian time</p>
-    <ul>
-      <li *ngFor="let p of pictures">
-        <img [src]="p.url" [alt]="'Flier for ' + p.name" [width]="270" [height]="p.shape === 'status' ? 480 : 270">
-        <button class="main" (click)="share(p)"><mat-icon>share</mat-icon>Share</button>
-        <span>{{ p.name }}</span>
-      </li>
-    </ul>
-    <p class="caption">{{ caption }}</p>
-    <button (click)="copy()"><mat-icon>content_copy</mat-icon>Copy caption</button>
+    <app-flier-pictures [files]="files" [caption]="caption"></app-flier-pictures>
   </ng-container>
   <button class="remind" (click)="remind()" [disabled]="working" [attr.aria-pressed]="alerts.fliers"><mat-icon>{{ alerts.fliers ? 'notifications_active' : 'notifications_none' }}</mat-icon>{{ alerts.fliers ? 'Reminders are on' : 'Remind me to post' }}</button>
   <p class="quiet">{{ alerts.fliers ? 'This phone or computer gets a reminder about an hour before each big match.' : 'Get a reminder here about an hour before each big match.' }}</p>
