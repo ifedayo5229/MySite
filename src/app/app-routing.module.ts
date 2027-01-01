@@ -11,7 +11,6 @@ import { LiveFootballComponent } from './pages/live-football/live-football.compo
 import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
 import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
-import { SmartVisualizerComponent } from './data-viz/smart-visualizer/smart-visualizer.component';
 import { StyleGuideComponent } from './style-guide/style-guide.component';
 
 
@@ -19,7 +18,8 @@ const routes: Routes = [
   { path: "", pathMatch: "full", component: PortfolioComponent, title: "Modilabs | Ifedayo Ademodi, Software Engineer" },
   { path: "portfolio", redirectTo: "", pathMatch: "full" },
   { path: "projects/:slug", component: CaseStudyComponent },
-  { path: "data-viz", component: SmartVisualizerComponent, title: "Data Visualizer | Modilabs" },
+  // Hidden for now. To bring it back, use component: SmartVisualizerComponent here, add its link to the site header, and show its card in portfolio.data.ts.
+  { path: "data-viz", redirectTo: "", pathMatch: "full" },
   { path: "style-guide", component: StyleGuideComponent },
   { path: "old-landing", component: LandingComponent },
   { path: "login", component: AuthenticateComponent },

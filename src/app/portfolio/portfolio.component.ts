@@ -87,7 +87,7 @@ export class PortfolioComponent {
   ];
 
   readonly caseStudies = CASE_STUDIES;
-  readonly projects = MORE_PROJECTS;
+  readonly projects = MORE_PROJECTS.filter(p => !p.hidden);
 
   onSubmitContactForm(form: any): void {
     if (form.valid && !this.isSubmitting) {

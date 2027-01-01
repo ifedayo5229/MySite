@@ -105,6 +105,7 @@ export interface MoreProject {
   icon: string;
   technologies: string[];
   link?: string;
+  hidden?: boolean;
 }
 
 export const MORE_PROJECTS: MoreProject[] = [
@@ -156,7 +157,8 @@ export const MORE_PROJECTS: MoreProject[] = [
     details: 'It reads the data in the browser, picks a chart, and answers simple questions about it.',
     icon: 'insights',
     technologies: ['Angular', 'TypeScript', 'Chart.js'],
-    link: '/data-viz'
+    link: '/data-viz',
+    hidden: true
   },
   {
     title: 'Staff Timesheet',
