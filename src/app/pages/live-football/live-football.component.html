@@ -28,7 +28,7 @@
             </p>
           </div>
 
-          <app-share-games *ngIf="data" [league]="league" [day]="data.day"></app-share-games>
+          <app-share-games *ngIf="data && owner.on" [league]="league" [day]="data.day"></app-share-games>
 
           <div class="ghosts" *ngIf="loading" role="status" aria-label="Loading matches">
             <div class="ghost" *ngFor="let _ of [1, 2, 3]"></div>
@@ -92,7 +92,7 @@
                   <p class="problem" *ngIf="pickProblem?.matchId === m.id" role="alert">{{ pickProblem!.message }}</p>
                 </div>
               </ng-container>
-              <app-share-pick *ngIf="picks.find(m.id)" [match]="m" [league]="league.name" [chance]="predictions[m.id]?.[picks.find(m.id)!.choice]"></app-share-pick>
+              <app-share-pick *ngIf="owner.on && picks.find(m.id)" [match]="m" [league]="league.name" [chance]="predictions[m.id]?.[picks.find(m.id)!.choice]"></app-share-pick>
               <p class="odds mono" *ngIf="m.state === 'pre' && m.odds as odds">
                 <span>{{ odds.bookmaker }} odds</span><span *ngFor="let o of outcomes">{{ o === 'home' ? '1' : o === 'draw' ? 'X' : '2' }} {{ odds[o] | number: '1.2-2' }}</span>
               </p>

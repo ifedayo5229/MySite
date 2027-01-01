@@ -1,6 +1,7 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Match } from '../../models/live-football.model';
 import { InstallService } from '../install/install.service';
+import { OwnerService } from '../owner/owner.service';
 
 const KEY = 'football-alerts';
 const CLOSED_KEY = 'football-alerts-closed';
@@ -22,7 +23,7 @@ export class GoalAlertsService {
   private busy: Promise<void> = Promise.resolve();
   private audio?: AudioContext;
 
-  constructor(private zone: NgZone, private app: InstallService) {
+  constructor(private zone: NgZone, private app: InstallService, private owner: OwnerService) {
     // Browsers keep a page silent until the visitor touches it, so a saved "on" needs this after a reload.
     const wake = () => { if (this.on) this.wakeAudio(); };
     document.addEventListener('pointerdown', wake);
@@ -83,7 +84,7 @@ export class GoalAlertsService {
       if (!worker?.pushManager || !('Notification' in window)) { answer = 'This browser cannot show reminders. On an iPhone, install the app first.'; return; }
       if (on && this.soundOnly) { answer = 'Notifications are blocked. Allow them for this site in your browser settings, then try again.'; return; }
       const mine = await worker.pushManager.getSubscription() ?? (on ? await this.subscribe(worker) : null);
-      if (mine) await this.post({ ...mine.toJSON(), fliers: on, app: this.app.inApp });
+      if (mine) await this.post({ ...mine.toJSON(), fliers: on, owner: this.owner.key, app: this.app.inApp });
       if (!on && mine && !this.closed) await mine.unsubscribe();
       this.zone.run(() => this.fliers = on);
       try { localStorage.setItem(FLIERS_KEY, on ? 'on' : 'off'); } catch { }

@@ -15,6 +15,7 @@ import { Counted, liveTables } from '../../services/football/live-table';
 import { formationRows } from '../../services/football/formation';
 import { GoalChange, goalChange } from '../../services/football/goal-changes';
 import { predict, worth } from '../../services/football/predictor';
+import { OwnerService } from '../../services/owner/owner.service';
 import { ShareCardService } from '../../services/football/share-card.service';
 
 const REFRESH_MS = 10_000;
@@ -112,7 +113,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private send$ = new Subject<{ pick: Pick; choice: Outcome | null; before?: Pick }>();
   private momentTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  constructor(public picks: PicksService, private group: LeaderboardService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer, private card: ShareCardService) {}
+  constructor(public picks: PicksService, private group: LeaderboardService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer, private card: ShareCardService, public owner: OwnerService) {}
 
   ngOnInit(): void {
     // switchMap drops the answer for a league or day that the visitor has already left.

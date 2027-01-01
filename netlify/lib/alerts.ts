@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { LEAGUES } from '../../src/app/services/football/leagues';
 import { bigMatch, nigerianTime } from '../../src/app/services/football/big-match';
+import { OWNER_HASH } from '../../src/app/services/owner/owner-hash';
 import { Refused, Store } from './leaderboard';
 
 export interface Keys { publicKey: string; privateKey: string; }
@@ -68,6 +69,7 @@ export async function follow({ store }: AlertsWorld, body: any): Promise<{ ok: t
   const { p256dh, auth } = body.keys ?? {};
   if (!/^[\w-]{80,100}={0,2}$/.test(p256dh) || !/^[\w-]{20,30}={0,2}$/.test(auth)) throw new Refused('This browser cannot get alerts.');
   if (body.fliers === true) {
+    if (createHash('sha256').update(String(body.owner)).digest('hex') !== OWNER_HASH) throw new Refused('Reminders are for the site owner.', 403);
     const others = await store.list('fliers/');
     if (others.length >= MAX_FLIERS && !others.includes(`fliers/${id}`)) throw new Refused('Reminders are full for now.', 503);
     await store.set(`fliers/${id}`, { endpoint, keys: { p256dh, auth }, url: body.app === true ? '/football?app=android&flier=' : '/football?flier=' });

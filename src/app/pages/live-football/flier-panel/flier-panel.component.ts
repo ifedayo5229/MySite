@@ -5,10 +5,11 @@ import { LeagueMatch } from '../../../models/live-football.model';
 import { bigMatch, nigerianTime } from '../../../services/football/big-match';
 import { GoalAlertsService } from '../../../services/football/goal-alerts.service';
 import { LiveScoresService } from '../../../services/football/live-scores.service';
+import { OwnerService } from '../../../services/owner/owner.service';
 import { ShareCardService } from '../../../services/football/share-card.service';
 import { SHAPES } from '../flier-pictures/flier-pictures.component';
 
-/** Today's big match as a flier that is ready to post. Shown only at /football?flier, which the reminder opens. */
+/** Today's big match as a flier that is ready to post. For the owner only, at /football?flier, which the reminder opens. */
 @Component({ selector: 'app-flier-panel', templateUrl: './flier-panel.component.html', styleUrls: ['./flier-panel.component.scss'] })
 export class FlierPanelComponent implements OnInit, OnDestroy {
   open = false;
@@ -21,11 +22,13 @@ export class FlierPanelComponent implements OnInit, OnDestroy {
   private wanted = '';
   private route$?: Subscription;
 
-  constructor(private route: ActivatedRoute, private scores: LiveScoresService, private card: ShareCardService, public alerts: GoalAlertsService) {}
+  constructor(private route: ActivatedRoute, private scores: LiveScoresService, private card: ShareCardService, public alerts: GoalAlertsService, private owner: OwnerService) {}
 
   ngOnInit(): void {
-    this.route$ = this.route.queryParamMap.subscribe(query => {
-      this.open = query.has('flier');
+    this.route$ = this.route.queryParamMap.subscribe(async query => {
+      await this.owner.ready;
+      // A browser that already gets the reminders keeps the page they open.
+      this.open = query.has('flier') && (this.owner.on || this.alerts.fliers);
       this.wanted = query.get('flier') ?? '';
       if (this.open) this.load();
     });
