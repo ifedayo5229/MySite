@@ -128,7 +128,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       if (this.data) {
         this.findGoals(this.data.matches, data.matches);
         // With a club to follow, the strip at the top gives the alerts, for that club only.
-        if (!this.mine.club) data.matches.forEach(m => this.alerts.check(this.data!.matches.find(x => x.id === m.id), m));
+        if (!this.mine.club || this.alerts.every) data.matches.forEach(m => this.alerts.check(this.data!.matches.find(x => x.id === m.id), m));
       }
       if (Date.now() - this.detailsAt >= DETAILS_REFRESH_MS && this.data?.matches.some(m => m.id === this.openId && m.state === 'in')) {
         this.detailsAt = Date.now();
@@ -227,7 +227,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     // Refreshing stops while the tab is hidden, so catch up as soon as the visitor is back.
     merge(timer(REFRESH_MS, REFRESH_MS), fromEvent(document, 'visibilitychange')).pipe(takeUntil(this.destroy$)).subscribe(() => {
       // On a slow connection, let the last request finish instead of replacing it.
-      if ((document.hidden && (!this.alerts.on || this.mine.club)) || this.loading || this.refreshing || !this.needsRefresh()) return;
+      if ((document.hidden && (!this.alerts.on || (this.mine.club && !this.alerts.every))) || this.loading || this.refreshing || !this.needsRefresh()) return;
       this.refreshing = true;
       this.load$.next({ quiet: true });
     });

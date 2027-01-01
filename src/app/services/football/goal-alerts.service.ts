@@ -5,12 +5,17 @@ import { OwnerService } from '../owner/owner.service';
 
 const KEY = 'football-alerts';
 const CLOSED_KEY = 'football-alerts-closed';
+const EVERY_KEY = 'football-alerts-every';
+const ALSO_KEY = 'football-alerts-also';
 const FLIERS_KEY = 'football-flier-reminders';
 /** How often to tell the site again, in case it lost this browser. */
 const RENEW_MS = 7 * 24 * 60 * 60_000;
 
-/** What a closed page is alerted about: "club-364" or "league-eng.1", and its name. */
+/** What a closed page is alerted about: "club-364", "league-eng.1" or "all", and its name. */
 export interface AlertTarget { id: string; name: string; }
+/** What else the site can send. A penalty that is scored is a goal. */
+export type AlertKind = 'red' | 'yellow' | 'sub' | 'pen';
+const ALL: AlertTarget = { id: 'all', name: 'every league' };
 
 /** A sound and a notification for each goal while the page is open, and notifications from the site while it is closed. */
 @Injectable({ providedIn: 'root' })
@@ -18,10 +23,15 @@ export class GoalAlertsService {
   on = this.read();
   /** What this browser gets alerts for while the page is closed. Null when it cannot. */
   closed: (AlertTarget & { at: number }) | null = this.readClosed();
+  /** True for goals in every league here, and not only in one club's or league's matches. */
+  every = this.readEvery();
+  also = new Set<AlertKind>(this.readAlso());
   /** True when this browser is reminded to post a flier before each big match. */
   fliers = this.readFliers();
   private busy: Promise<void> = Promise.resolve();
   private audio?: AudioContext;
+  /** Goals this page has already given, as two parts of it can watch one match. */
+  private told = new Set<string>();
 
   constructor(private zone: NgZone, private app: InstallService, private owner: OwnerService) {
     // Browsers keep a page silent until the visitor touches it, so a saved "on" needs this after a reload.
@@ -43,16 +53,29 @@ export class GoalAlertsService {
     await this.aim(target);
   }
 
+  choose(every: boolean, target: AlertTarget): Promise<void> {
+    this.every = every;
+    try { localStorage.setItem(EVERY_KEY, every ? 'on' : 'off'); } catch { }
+    return this.aim(target);
+  }
+
+  /** Turns cards, substitutions or penalties on or off. Only the site sends these, so they need a browser that gets closed-page alerts. */
+  toggleKind(kind: AlertKind, target: AlertTarget): Promise<void> {
+    if (!this.also.delete(kind)) this.also.add(kind);
+    try { localStorage.setItem(ALSO_KEY, JSON.stringify([...this.also])); } catch { }
+    return this.aim(this.closed?.id.startsWith('league-') && target.id.startsWith('league-') ? this.closed : target);
+  }
+
   /** Called when the page opens. A league stays the one that was chosen, whichever is open now. */
   renew(target: AlertTarget): void {
     if (!this.on) return;
-    const wanted = target.id.startsWith('league-') && this.closed?.id.startsWith('league-') ? this.closed : target;
+    const wanted = this.every ? ALL : target.id.startsWith('league-') && this.closed?.id.startsWith('league-') ? this.closed : target;
     if (this.closed?.id !== wanted.id || Date.now() - this.closed.at > RENEW_MS) this.aim(wanted);
   }
 
   /** Says what to alert this browser about while the page is closed, or stops it. One at a time, so the last choice wins. */
   aim(target: AlertTarget | null): Promise<void> {
-    return this.busy = this.busy.then(() => this.tell(target)).then(
+    return this.busy = this.busy.then(() => this.tell(target && this.every ? ALL : target)).then(
       closed => this.zone.run(() => this.saveClosed(closed)),
       () => this.zone.run(() => this.saveClosed(null)));
   }
@@ -70,7 +93,7 @@ export class GoalAlertsService {
     }
     if (this.soundOnly) return null;
     mine ??= await this.subscribe(worker);
-    await this.post({ ...mine.toJSON(), target: target.id, app: this.app.inApp });
+    await this.post({ ...mine.toJSON(), target: target.id, also: [...this.also], app: this.app.inApp });
     return { id: target.id, name: target.name, at: Date.now() };
   }
 
@@ -109,6 +132,9 @@ export class GoalAlertsService {
     if (!this.on || !before) return;
     for (const side of ['home', 'away'] as const) {
       if (+now[side].score <= +before[side].score) continue;
+      const tag = `${now.id}-${now.home.score}-${now.away.score}`;
+      if (this.told.has(tag + side)) continue;
+      this.told.add(tag + side);
       const goals = now.events.filter(e => e.score && e.home === (side === 'home'));
       // The feed can have the score before it has the scorer.
       const scorer = goals.length === +now[side].score ? goals[goals.length - 1] : undefined;
@@ -116,7 +142,7 @@ export class GoalAlertsService {
       this.notify(`Goal for ${now[side].name}`, [
         `${now.home.name} ${now.home.score} - ${now.away.score} ${now.away.name}`,
         scorer ? `${scorer.text} ${scorer.minute}` : now.status
-      ].join('\n'), `${now.id}-${now.home.score}-${now.away.score}`);
+      ].join('\n'), tag);
     }
   }
 
@@ -166,6 +192,14 @@ export class GoalAlertsService {
 
   private readClosed(): GoalAlertsService['closed'] {
     try { return JSON.parse(localStorage.getItem(CLOSED_KEY) ?? 'null'); } catch { return null; }
+  }
+
+  private readAlso(): AlertKind[] {
+    try { return JSON.parse(localStorage.getItem(ALSO_KEY) ?? '[]'); } catch { return []; }
+  }
+
+  private readEvery(): boolean {
+    try { return localStorage.getItem(EVERY_KEY) === 'on'; } catch { return false; }
   }
 
   private readFliers(): boolean {

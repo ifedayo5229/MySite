@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angu
 import { EMPTY, Subject, fromEvent, merge, timer } from 'rxjs';
 import { catchError, exhaustMap, map, switchMap, takeUntil } from 'rxjs/operators';
 import { ClubMatch, League, LeagueTable, TableRow } from '../../../models/live-football.model';
-import { AlertTarget, GoalAlertsService } from '../../../services/football/goal-alerts.service';
+import { AlertKind, AlertTarget, GoalAlertsService } from '../../../services/football/goal-alerts.service';
 import { LEAGUES } from '../../../services/football/leagues';
 import { LiveScoresService } from '../../../services/football/live-scores.service';
 import { MyClubService } from '../../../services/football/my-club.service';
@@ -80,6 +80,15 @@ export class MyClubComponent implements OnInit, OnDestroy {
     const club = this.mine.club;
     return club ? { id: `club-${club.id}`, name: club.name } : { id: `league-${this.league.slug}`, name: this.league.name };
   }
+
+  /** What the alerts are for when they are not for every goal. */
+  get some(): string {
+    const closed = this.alerts.closed;
+    return !this.mine.club && closed?.id.startsWith('league-') ? closed.name : this.target.name;
+  }
+
+  leagues = LEAGUES.length;
+  kinds: { id: AlertKind; name: string }[] = [{ id: 'red', name: 'Red cards' }, { id: 'yellow', name: 'Yellow cards' }, { id: 'sub', name: 'Substitutions' }, { id: 'pen', name: 'Missed penalties' }];
 
   /** The league's tab on this page. Domestic cups have none. */
   get tab(): League | undefined { return LEAGUES.find(l => l.slug === this.next?.league); }

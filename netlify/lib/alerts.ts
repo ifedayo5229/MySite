@@ -19,9 +19,22 @@ export interface AlertsWorld {
   send(to: Subscription, text: string, keys: Keys, keepSeconds: number): Promise<number>;
 }
 
-interface Seen { at: number; scores: Record<string, [number, number]>; }
+interface Seen {
+  at: number;
+  scores: Record<string, [number, number]>;
+  /** The cards, substitutions and missed penalties already seen in each match. */
+  extras?: Record<string, string[]>;
+  /** The matches whose own page was read, which has the substitutions and missed penalties. */
+  read?: string[];
+}
+
+/** What a browser can hear about besides goals. */
+const KINDS = ['red', 'yellow', 'sub', 'pen'] as const;
+type Kind = typeof KINDS[number];
+interface Extra { kind: Kind; key: string; home: boolean; text: string; }
 
 const FEED = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard';
+const MATCH = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=';
 /** The browsers' own push services. Nothing is ever sent to any other address. */
 const SERVICES = /^https:\/\/([\w-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
 const MAX_PEOPLE = 2000;
@@ -37,9 +50,10 @@ const MAX_FLIERS = 200;
 /*
  * What is stored:
  *   keys                     the pair that signs every alert
- *   seen                     the scores at the last check
- *   who/{browser}            what a browser follows, such as "club-364" or "league-eng.1"
+ *   seen                     the scores, cards and so on at the last check
+ *   who/{browser}            what a browser follows, such as "club-364", "league-eng.1" or "all"
  *   to/{target}/{browser}    where to send its alerts
+ *   also/{kind}/{target}/{browser}    that it wants cards, substitutions or penalties too
  *   fliers/{browser}         where to send reminders to post a flier
  *   flier                    the last match that had a reminder
  */
@@ -76,18 +90,21 @@ export async function follow({ store }: AlertsWorld, body: any): Promise<{ ok: t
     return { ok: true };
   }
   const target = String(body.target);
-  if (!/^club-\d{1,9}$/.test(target) && !LEAGUES.some(l => target === `league-${l.slug}`)) throw new Refused('Choose a club or a league first.');
+  if (target !== 'all' && !/^club-\d{1,9}$/.test(target) && !LEAGUES.some(l => target === `league-${l.slug}`)) throw new Refused('Choose a club or a league first.');
   if (!before && (await store.list('who/')).length >= MAX_PEOPLE) throw new Refused('Alerts are full for now.', 503);
   const saved: Saved = { endpoint, keys: { p256dh, auth }, url: body.app === true ? '/football?app=android' : '/football' };
   await store.set(`to/${target}/${id}`, saved);
   await store.set(`who/${id}`, target);
-  if (before && before !== target) await store.delete(`to/${before}/${id}`);
+  if (before && before !== target) await forget(store, before, id, false);
+  const also = Array.isArray(body.also) ? body.also : [];
+  await Promise.all(KINDS.map(kind => also.includes(kind) ? store.set(`also/${kind}/${target}/${id}`, 1) : store.delete(`also/${kind}/${target}/${id}`)));
   return { ok: true };
 }
 
-async function forget(store: Store, target: string, id: string): Promise<void> {
+async function forget(store: Store, target: string, id: string, gone = true): Promise<void> {
   await store.delete(`to/${target}/${id}`);
-  await store.delete(`who/${id}`);
+  await Promise.all(KINDS.map(kind => store.delete(`also/${kind}/${target}/${id}`)));
+  if (gone) await store.delete(`who/${id}`);
 }
 
 /** Compares the scores with those of a minute ago, and alerts everyone who follows a club or league with a new goal. */
@@ -99,21 +116,23 @@ export async function checkGoals(world: AlertsWorld): Promise<number> {
   // A problem with a reminder must not hold up the goals.
   await remind(world, matches).catch(error => console.error(error));
   const scores = Object.fromEntries(matches.map((m: Playing) => [m.id, [m.home.score, m.away.score]]));
+  const { extras, read, fresh } = await findExtras(world, matches, before);
   const playing = matches.some((m: Playing) => m.state === 'in');
   // Saved before sending: if this stops halfway, an alert is missed rather than sent twice.
-  if (playing || JSON.stringify(scores) !== JSON.stringify(before?.scores)) await store.set('seen', { at: now, scores });
+  if (playing || JSON.stringify([scores, extras]) !== JSON.stringify([before?.scores, before?.extras])) await store.set('seen', { at: now, scores, extras, read });
   if (!before) return 0;
 
   const late = now - before.at > GAP_MS;
-  const news = matches.filter((m: Playing) => m.state === 'in' || (m.state === 'post' && !late))
-    .flatMap((m: Playing) => toNotes(m, before.scores[m.id]).map(note => ({ m, note })));
+  const news: { m: Playing; note: Omit<Note, 'url'>; kind?: Kind }[] = matches.filter((m: Playing) => m.state === 'in' || (m.state === 'post' && !late))
+    .flatMap((m: Playing) => [...toNotes(m, before.scores[m.id]).map(note => ({ m, note })), ...extraNotes(m, fresh[m.id] ?? [])]);
   if (!news.length) return 0;
 
   const keys = await getKeys(world);
   const jobs: (() => Promise<boolean>)[] = [];
-  for (const { m, note } of news) {
-    for (const target of [`club-${m.home.id}`, `club-${m.away.id}`, ...(m.league ? [`league-${m.league}`] : [])]) {
-      for (const key of await store.list(`to/${target}/`)) jobs.push(() => deliver(world, keys, key, target, note));
+  for (const { m, note, kind } of news) {
+    for (const target of targets(m)) {
+      const people = kind ? (await store.list(`also/${kind}/${target}/`)).map(k => k.slice(`also/${kind}/`.length)).map(k => `to/${k}`) : await store.list(`to/${target}/`);
+      for (const key of people) jobs.push(() => deliver(world, keys, key, target, note));
     }
   }
   let sent = 0;
@@ -122,6 +141,59 @@ export async function checkGoals(world: AlertsWorld): Promise<number> {
     done.forEach(d => { if (d.status === 'rejected') console.error(d.reason); else if (d.value) sent++; });
   }
   return sent;
+}
+
+/** Everyone who hears about a match follows one of these. */
+function targets(m: Playing): string[] {
+  return [`club-${m.home.id}`, `club-${m.away.id}`, ...(m.league ? [`league-${m.league}`, 'all'] : [])];
+}
+
+/** Finds the cards, substitutions and missed penalties that were not there a minute ago. */
+async function findExtras({ store, fetchJson }: AlertsWorld, matches: Playing[], before: Seen | null): Promise<{ extras: Record<string, string[]>; read: string[]; fresh: Record<string, Extra[]> }> {
+  const wanted = new Set((await Promise.all([store.list('also/sub/'), store.list('also/pen/')])).flat().map(key => key.split('/')[2]));
+  const extras: Record<string, string[]> = {}, fresh: Record<string, Extra[]> = {}, read: string[] = [];
+  await Promise.all(matches.map(async m => {
+    const known = before?.extras?.[m.id];
+    const wasRead = before?.read?.includes(m.id) ?? false;
+    let more: Extra[] = [];
+    if (wasRead) read.push(m.id);
+    if (m.state === 'in' && targets(m).some(t => wanted.has(t))) {
+      try {
+        more = toExtras(await fetchJson(MATCH + m.id), m);
+        if (!wasRead) read.push(m.id);
+      } catch (error) { console.error(error); }
+    }
+    const seen = new Set(known);
+    // The first look at a match only notes what has happened so far.
+    const news = [...(known ? m.cards : []), ...(wasRead ? more : [])].filter(x => !seen.has(x.key));
+    if (news.length) fresh[m.id] = news;
+    extras[m.id] = [...new Set([...seen, ...m.cards.map(x => x.key), ...more.map(x => x.key)])];
+  }));
+  return { extras, read, fresh };
+}
+
+function toExtras(page: any, m: Playing): Extra[] {
+  return (page.keyEvents ?? []).flatMap((e: any): Extra[] => {
+    const type = e.type?.type ?? '';
+    const [first, second] = (e.participants ?? []).map((p: any) => p.athlete);
+    if (!first || e.shootout || e.period?.number === 5) return [];
+    const at = { home: e.team?.id === m.home.id };
+    const minute = e.clock?.displayValue ?? '';
+    if (type === 'substitution') return [{ ...at, kind: 'sub', key: `sub-${e.team?.id}-${first.id}`, text: `${first.displayName} on${second ? ` for ${second.displayName}` : ''} ${minute}` }];
+    const missed = /^penalty-+(saved|missed)/.exec(type);
+    return missed ? [{ ...at, kind: 'pen', key: `pen-${e.id}`, text: `${first.displayName}, ${missed[1]} ${minute}` }] : [];
+  });
+}
+
+/** One note for each team and kind, as substitutions often come in twos and threes. */
+function extraNotes(m: Playing, extras: Extra[]): { m: Playing; note: Omit<Note, 'url'>; kind: Kind }[] {
+  const names: Record<Kind, [string, string]> = { red: ['Red card', 'Red cards'], yellow: ['Yellow card', 'Yellow cards'], sub: ['Substitution', 'Substitutions'], pen: ['Penalty not scored', 'Penalties not scored'] };
+  return KINDS.flatMap(kind => [m.home, m.away].flatMap((side, i) => {
+    const mine = extras.filter(x => x.kind === kind && x.home === (i === 0));
+    if (!mine.length) return [];
+    const note = { title: `${names[kind][mine.length > 1 ? 1 : 0]}: ${side.name}`, body: [...mine.map(x => x.text.trim()), scoreOf(m)].join('\n'), tag: `${m.id}-${mine[0].key}` };
+    return [{ m, note, kind }];
+  }));
 }
 
 /** Once for each day's big match, about an hour before it starts. */
@@ -157,7 +229,7 @@ async function deliver(world: AlertsWorld, keys: Keys, key: string, target: stri
 }
 
 interface Side { id: string; name: string; score: number; }
-interface Playing { id: string; kickoff: number; /** Postponed or cancelled. */ called: boolean; league?: string; state: string; status: string; home: Side; away: Side; goals: { home: boolean; text: string }[]; }
+interface Playing { id: string; kickoff: number; /** Postponed or cancelled. */ called: boolean; league?: string; state: string; status: string; home: Side; away: Side; goals: { home: boolean; text: string }[]; cards: Extra[]; }
 
 function toMatch(e: any): Playing {
   const game = e.competitions[0];
@@ -172,14 +244,22 @@ function toMatch(e: any): Playing {
     goals: (game.details ?? []).filter((d: any) => d.scoringPlay && !d.shootout).map((d: any) => ({
       home: d.team?.id === home.id,
       text: [d.athletesInvolved?.[0]?.shortName, d.ownGoal ? '(own goal)' : d.penaltyKick ? '(pen)' : '', d.clock?.displayValue].filter(Boolean).join(' ')
-    }))
+    })),
+    // A card without a name yet waits until the feed has it, so it is not sent twice.
+    cards: (game.details ?? []).filter((d: any) => (d.redCard || d.yellowCard) && d.athletesInvolved?.[0]).map((d: any): Extra => {
+      const kind = d.redCard ? 'red' : 'yellow';
+      const player = d.athletesInvolved[0];
+      return { kind, key: `${kind}-${d.team?.id}-${player.id}`, home: d.team?.id === home.id, text: `${player.displayName ?? player.shortName} ${d.clock?.displayValue ?? ''}` };
+    })
   };
 }
+
+const scoreOf = (m: Playing): string => `${m.home.name} ${m.home.score} - ${m.away.score} ${m.away.name}`;
 
 function toNotes(m: Playing, before?: [number, number]): Omit<Note, 'url'>[] {
   // A match seen for the first time has nothing to compare with.
   if (!before) return [];
-  const score = `${m.home.name} ${m.home.score} - ${m.away.score} ${m.away.name}`;
+  const score = scoreOf(m);
   // The page uses the same tag, so a phone never shows one goal twice.
   const tag = `${m.id}-${m.home.score}-${m.away.score}`;
   const scored = [m.home, m.away].filter((s, i) => s.score > before[i]);
