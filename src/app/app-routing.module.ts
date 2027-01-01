@@ -28,6 +28,8 @@ const routes: Routes = [
   // Hidden for now. To bring it back, use component: TechNewsComponent here and add its link to the site header.
   { path: "tech-news", redirectTo: "", pathMatch: "full" },
   { path: "football", component: LiveFootballComponent, title: "M Live Football | Live scores, tables and goal alerts" },
+  // A short link for sharing. Its preview comes from netlify/edge-functions/football-preview.ts.
+  { path: "live", redirectTo: "football", pathMatch: "full" },
   { path: "privacy", component: PrivacyComponent, title: "Privacy" },
   {
     path: "home",

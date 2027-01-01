@@ -15,4 +15,4 @@ export default async (request: Request, context: { next(request: Request): Promi
   return new Response(asFootball(await page.text()), { status: 200, headers });
 };
 
-export const config = { path: '/football', onError: 'bypass' };
+export const config = { path: ['/football', '/live'], onError: 'bypass' };

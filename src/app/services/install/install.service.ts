@@ -9,7 +9,7 @@ interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Pro
 @Injectable({ providedIn: 'root' })
 export class InstallService {
   /** True on the football side. The privacy page belongs to both, and keeps the side that its visitor came from. */
-  football = /^\/(football|privacy)\b/.test(location.pathname);
+  football = /^\/(football|live|privacy)\b/.test(location.pathname);
   /** True inside the Android app, which shows only football. It opens the site with app=android. */
   readonly inApp: boolean;
   private prompt: InstallPrompt | null = null;
