@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { LeagueMatch, Match } from '../../models/live-football.model';
+import { LeagueMatch, Match, Outcome, Prediction } from '../../models/live-football.model';
 import { drawGames, gamesCaption } from './games-flier';
+import { MatchFacts, analysisCaption, drawAnalysis } from './match-analysis';
 import { Said, Shape, drawFlier, flierCaption, pickCaption } from './match-flier';
 
 const LINK = 'https://modilabs.com.ng/live';
@@ -38,6 +39,14 @@ export class ShareCardService {
   }
 
   gamesCaption(games: LeagueMatch[]): string { return gamesCaption(games, LINK); }
+
+  /** Charts of both seasons before a match, or of the match itself once it has started. */
+  async analysis(match: Match, league: string, facts: MatchFacts, chance: Prediction | null, shape: Shape, pick?: Outcome): Promise<File> {
+    const icon = await this.ready('/assets/app/football-512.png');
+    return this.toFile(drawAnalysis(match, league, facts, chance, shape, icon, LINK, pick), `${this.fileName(match)}-analysis-${shape}`);
+  }
+
+  analysisCaption(match: Match, facts: MatchFacts, chance: Prediction | null, pick?: Outcome): string { return analysisCaption(match, facts, chance, LINK, pick); }
 
   private async toFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
     const blob = await new Promise<Blob>((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('No picture')), 'image/jpeg', 0.92));

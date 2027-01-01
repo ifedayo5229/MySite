@@ -1,0 +1,4 @@
+<button class="opener" (click)="toggle()" [disabled]="state === 'making'" [attr.aria-expanded]="open"><mat-icon>{{ open ? 'close' : 'insights' }}</mat-icon>{{ state === 'making' ? 'Making the analysis' : open ? 'Close' : 'Make analysis' }}</button>
+<p *ngIf="state === 'failed'" role="alert">The analysis was not made. Please try again.</p>
+<p *ngIf="state === 'short'" role="status">{{ match.state === 'pre' ? 'Both clubs need at least three league games this season first.' : 'There are not enough match numbers for this one yet.' }}</p>
+<app-flier-pictures *ngIf="open" [files]="files" [caption]="caption"></app-flier-pictures>

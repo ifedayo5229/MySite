@@ -1,4 +1,5 @@
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { withoutLink } from '../../../services/football/for-x';
 import { Shape } from '../../../services/football/match-flier';
 import { ShareCardService } from '../../../services/football/share-card.service';
 
@@ -16,6 +17,8 @@ export class FlierPicturesComponent implements OnChanges, OnDestroy {
 
   constructor(private card: ShareCardService) {}
 
+  get forX(): string { return withoutLink(this.caption); }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['files']) return;
     this.clear();
@@ -26,18 +29,18 @@ export class FlierPicturesComponent implements OnChanges, OnDestroy {
 
   async share(file: File): Promise<void> {
     // Some apps drop the words that come with a picture, so they are ready to paste as well.
-    const copied = this.copyText();
+    const copied = this.copyText(this.caption);
     const done = await this.card.send(file, this.caption);
     this.note = done === 'saved' ? 'The picture is in your downloads.' : '';
     if (await copied && done !== 'closed') this.note += ' The caption is copied. If it is missing from your post, paste it in.';
   }
 
-  async copy(): Promise<void> { this.note = await this.copyText() ? 'The caption is copied.' : 'Your browser did not allow copying. Select the caption instead.'; }
+  async copy(words: string): Promise<void> { this.note = await this.copyText(words) ? 'The caption is copied.' : 'Your browser did not allow copying. Select the caption instead.'; }
 
   trackShape(_: number, picture: { shape: Shape }): string { return picture.shape; }
 
-  private copyText(): Promise<boolean> {
-    return navigator.clipboard ? navigator.clipboard.writeText(this.caption).then(() => true, () => false) : Promise.resolve(false);
+  private copyText(words: string): Promise<boolean> {
+    return navigator.clipboard ? navigator.clipboard.writeText(words).then(() => true, () => false) : Promise.resolve(false);
   }
 
   private clear(): void { this.pictures.forEach(p => URL.revokeObjectURL(p.url)); }

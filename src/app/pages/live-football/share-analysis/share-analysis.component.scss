@@ -1,0 +1,4 @@
+:host { display: grid; justify-items: center; gap: 14px; margin-top: 12px; line-height: 1.5; }
+.opener { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px;
+  &:hover:not(:disabled) { border-color: var(--ink); }
+  mat-icon { width: 20px; height: 20px; font-size: 20px; } }

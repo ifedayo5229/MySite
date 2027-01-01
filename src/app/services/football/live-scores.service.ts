@@ -5,6 +5,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { LEAGUES } from './leagues';
 import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, NewsStory, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
+import { MatchFacts, SeasonGame } from './match-analysis';
 
 /** The feed's name for each match stat, and ours. */
 const STATS: [string, string, string?][] = [
@@ -14,6 +15,9 @@ const STATS: [string, string, string?][] = [
 
 /** Older stories are not news about a match today. */
 const NEWS_MS = 14 * 24 * 60 * 60_000;
+
+/** The feed's names for every kind of shot. An own goal is not one. */
+const SHOT = /^(shot|goal(?!-kick)|penalty)/;
 
 /** Scores, fixtures and tables from ESPN's public feed. It needs no key, but ESPN does not document or guarantee it. */
 @Injectable({ providedIn: 'root' })
@@ -102,6 +106,40 @@ export class LiveScoresService {
   private toStory(a: any, about: string): NewsStory | null {
     const url = String(a.links?.web?.href ?? '').replace(/^http:/, 'https:');
     return /^https:\/\/www\.espn\.com\//.test(url) ? { title: a.headline, url, date: new Date(a.published), about } : null;
+  }
+
+  /** What the analysis picture needs: both league seasons up to this match, or what happened in it. */
+  getFacts(league: string, match: Match): Observable<MatchFacts> {
+    const none: MatchFacts = { home: [], away: [], shots: [], measures: [] };
+    if (match.state === 'pre') {
+      return forkJoin([match.home, match.away].map(t => this.getSeason(league, t.id, match.kickoff))).pipe(map(([home, away]) => ({ ...none, home, away })));
+    }
+    return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/summary?event=${match.id}`, {
+      context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true)
+    }).pipe(map(d => {
+      const number = (side: string, name: string) => parseFloat(d.boxscore?.teams?.find((t: any) => t.homeAway === side)?.statistics?.find((s: any) => s.name === name)?.displayValue);
+      const shots = (d.commentary ?? []).filter((x: any) => SHOT.test(x.play?.type?.type ?? ''))
+        .map((x: any) => ({ minute: parseInt(x.play.clock?.displayValue, 10) || 0, home: x.play.team?.displayName === match.home.name }));
+      const measure = (label: string, unit: string, value: (side: string) => number) => ({ label, unit, home: Math.round(value('home')), away: Math.round(value('away')) });
+      const measures = [
+        measure('Possession', '%', s => number(s, 'possessionPct')),
+        measure('Shots on target', '', s => number(s, 'shotsOnTarget')),
+        measure('Passes that found a team-mate', '%', s => number(s, 'accuratePasses') / number(s, 'totalPasses') * 100),
+        measure('Corners', '', s => number(s, 'wonCorners')),
+        measure('Fouls', '', s => number(s, 'foulsCommitted'))
+      ].filter(m => !isNaN(m.home + m.away));
+      return { ...none, shots, measures };
+    }));
+  }
+
+  private getSeason(league: string, teamId: string, before: Date): Observable<SeasonGame[]> {
+    return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/teams/${teamId}/schedule`).pipe(map(d => this.byDate(d.events)
+      .filter(e => e.competitions[0].status?.type?.completed && new Date(e.date) < before)
+      .map(e => {
+        const { score, atHome } = this.toResult(e, teamId);
+        const [scored, conceded] = score.split(' - ').map(Number);
+        return { scored, conceded, atHome };
+      })));
   }
 
   getClub(league: string, teamId: string): Observable<ClubReport> {

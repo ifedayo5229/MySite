@@ -1,4 +1,4 @@
-import { LeagueTable, Match, MatchTeam, Prediction, TableRow } from '../../models/live-football.model';
+import { LeagueTable, Match, MatchTeam, Outcome, Prediction, TableRow } from '../../models/live-football.model';
 
 const HOME_ADVANTAGE = 1.15;
 /** Games' worth of league average mixed into each team's record, so a few early results do not decide it. */
@@ -28,15 +28,22 @@ export function predict(match: Match, tables: LeagueTable[]): Prediction | null 
   const lead = live ? +match.home.score - +match.away.score : 0;
 
   let win = 0, draw = 0, lose = 0;
+  const likeliest: Record<Outcome, number> = { home: -1, draw: -1, away: -1 };
+  const scores: Record<Outcome, [number, number]> = { home: [0, 0], draw: [0, 0], away: [0, 0] };
   for (let h = 0; h <= MAX_GOALS; h++) {
     for (let a = 0; a <= MAX_GOALS; a++) {
       const chance = poisson(h, homeGoals) * poisson(a, awayGoals);
       const difference = lead + h - a;
+      const result = difference > 0 ? 'home' : difference < 0 ? 'away' : 'draw';
+      if (chance > likeliest[result]) {
+        likeliest[result] = chance;
+        scores[result] = [h + (live ? +match.home.score : 0), a + (live ? +match.away.score : 0)];
+      }
       if (difference > 0) win += chance; else if (difference < 0) lose += chance; else draw += chance;
     }
   }
   const total = win + draw + lose;
-  return { home: win / total, draw: draw / total, away: lose / total };
+  return { home: win / total, draw: draw / total, away: lose / total, scores };
 }
 
 /** The points for getting a result right. A less likely one is worth more. */

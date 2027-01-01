@@ -12,22 +12,29 @@ const LAYOUTS = {
   status: { height: 1920, brand: 202, brandSize: 46, top: 286, home: 530, away: 1400, nameSize: 300, middle: 965, radius: 255, small: 30, foot: 1626, link: 1723, linkSize: 46 },
   square: { height: 1080, brand: 71, brandSize: 38, top: 0, home: 249, away: 790, nameSize: 205, middle: 520, radius: 140, small: 28, foot: 0, link: 992, linkSize: 38 }
 };
+/** The square with a prediction on it, which needs room for a label. */
+const PREDICTED = { ...LAYOUTS.square, home: 222, away: 724, nameSize: 168, middle: 473, radius: 128, link: 1003, linkSize: 34 };
 /** The ball's share of the icon that it is cut from. */
 const BALL = 0.66;
 
 /** A visitor's pick, for a flier that shows it. */
-export interface Said { pick: Pick; /** From 0 to 1, before kick-off. */ chance?: number; /** Picks right and settled this year. */ right: number; settled: number; }
+export interface Said { pick: Pick; /** From 0 to 1, before kick-off. */ chance?: number; /** The likeliest score if the pick is right. */ score?: [number, number]; /** Picks right and settled this year. */ right: number; settled: number; }
 
 const short = (team: Match['home']) => team.shortName ?? team.name;
 
 function choiceWords(match: Match, choice: Outcome): string { return choice === 'draw' ? 'a draw' : `${short(match[choice])} to win`; }
+
+/** "Leeds to win, 2-0", with the winner's goals first as people say it. */
+export function predictionWords(match: Match, choice: Outcome, score?: [number, number]): string {
+  return `${choiceWords(match, choice)}${score ? `, ${Math.max(...score)}-${Math.min(...score)}` : ''}`;
+}
 
 /** What to write beside a flier that shows a pick. */
 export function pickCaption(match: Match, said: Said, link: string): string {
   const time = match.kickoff.getTime();
   const mine = choiceWords(match, said.pick.choice);
   if (!said.pick.result) return [
-    `My pick: ${mine}.${said.chance ? ` The numbers give it ${Math.round(said.chance * 100)}%.` : ''} What's yours?`,
+    `My prediction: ${predictionWords(match, said.pick.choice, said.score)}.${said.chance ? ` The numbers give it ${Math.round(said.chance * 100)}%.` : ''} What's yours?`,
     `${match.home.name} v ${match.away.name}, ${nigerianTime(time)} ${nigerianWhen(time, Date.now())}.`,
     `Follow it live, free: ${link}`
   ].join('\n');
@@ -49,20 +56,21 @@ export function flierCaption(match: Match, link: string): string {
  * The fonts must be loaded.
  */
 export function drawFlier(match: Match, league: string, shape: Shape, icon: HTMLImageElement | null, link: string, said?: Said): HTMLCanvasElement {
-  const at = LAYOUTS[shape];
+  const over = !!said?.pick.result;
+  const at = shape === 'square' && said && !over ? PREDICTED : LAYOUTS[shape];
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = at.height;
   const c = canvas.getContext('2d')!;
   const time = match.kickoff.getTime();
   const when = nigerianWhen(time, Date.now());
-  const over = !!said?.pick.result;
+  const score = over ? [match.home.score, match.away.score] : said?.score;
 
   grass(c, at.height, at.middle, at.radius);
-  dial(c, at.middle, at.radius, over ? null : time);
+  dial(c, at.middle, at.radius, score ? null : time);
 
   brand(c, icon, at.brand, at.brandSize);
-  if (icon && !over) {
+  if (icon && !score) {
     const ball = at.radius * 0.4, size = ball / BALL;
     c.save();
     c.beginPath();
@@ -78,11 +86,11 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
     c.restore();
   }
   c.fillStyle = INK;
-  if (over) {
+  if (score) {
     const size = at.radius * 0.8;
     c.font = anton(size);
     const { actualBoundingBoxAscent: above, actualBoundingBoxDescent: below } = c.measureText('0');
-    text(c, `${match.home.score} - ${match.away.score}`, MID, at.middle + (above - below) / 2, anton, size, at.radius * 1.6);
+    text(c, score.join(' - '), MID, at.middle + (above - below) / 2, anton, size, at.radius * 1.6);
   }
   const names = [match.home, match.away].map(t => short(t).toUpperCase());
   c.font = anton(at.nameSize);
@@ -112,24 +120,22 @@ export function drawFlier(match: Match, league: string, shape: Shape, icon: HTML
     address(c, link, at.link, at.linkSize);
     return canvas;
   }
-  // The square has no room for a label of its own, so the pick goes beside the clock.
-  const beside = said && !tall;
-  text(c, beside ? 'MY PICK' : tall ? 'KICK-OFF' : when === 'tonight' || when === 'today' ? when.toUpperCase() : when.split(' ')[0].toUpperCase().replace(',', ''), side / 2, at.middle - 66, anton, tall ? 72 : big, room);
+  text(c, score ? 'PREDICTED' : tall ? 'KICK-OFF' : when === 'tonight' || when === 'today' ? when.toUpperCase() : when.split(' ')[0].toUpperCase().replace(',', ''), side / 2, at.middle - 66, anton, tall ? 72 : big, room);
   text(c, nigerianTime(time).toUpperCase(), W - side / 2, at.middle - 66, anton, big, room);
   const venue = match.venue.split(',')[0];
-  const place = beside ? capital(choiceWords(match, said.pick.choice)) : tall ? venue || league : league;
+  const place = score ? 'Final score' : tall ? venue || league : league;
   c.font = sans(at.small);
   // A long name goes on two lines, split at the space nearest its middle.
   const spaces = [...place.matchAll(/ /g)].map(m => m.index!);
   const split = c.measureText(place).width > room * 1.15 ? spaces.sort((a, b) => Math.abs(a - place.length / 2) - Math.abs(b - place.length / 2))[0] : undefined;
   (split ? [place.slice(0, split), place.slice(split + 1)] : [place]).forEach((words, i) => text(c, words, side / 2, under + i * at.small * 1.25, sans, at.small, room));
-  text(c, beside ? `${capital(when)}, Nigeria` : 'Nigerian time', W - side / 2, under, sans, at.small, room);
+  text(c, said && !tall ? `${capital(when)}, Nigeria` : 'Nigerian time', W - side / 2, under, sans, at.small, room);
   if (tall) {
     text(c, `${league}, ${when}`, MID, at.top, sans, 38, 900);
-    if (said) label(c, `My pick: ${choiceWords(match, said.pick.choice)}`.toUpperCase(), 1605);
-    else text(c, 'Live score, line-ups and every goal. Free.', MID, at.foot, sans, 38, 900);
+    if (!said) text(c, 'Live score, line-ups and every goal. Free.', MID, at.foot, sans, 38, 900);
   }
 
+  if (said) label(c, `My prediction: ${choiceWords(match, said.pick.choice)}`.toUpperCase(), tall ? 1605 : 873);
   address(c, link, at.link, at.linkSize);
   return canvas;
 }

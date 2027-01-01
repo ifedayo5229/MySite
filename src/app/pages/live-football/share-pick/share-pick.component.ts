@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { Match, Pick } from '../../../models/live-football.model';
+import { Match, Pick, Prediction } from '../../../models/live-football.model';
 import { Said } from '../../../services/football/match-flier';
 import { PicksService } from '../../../services/football/picks.service';
 import { ShareCardService } from '../../../services/football/share-card.service';
@@ -10,7 +10,7 @@ import { SHAPES } from '../flier-pictures/flier-pictures.component';
 export class SharePickComponent {
   @Input() match!: Match;
   @Input() league!: string;
-  @Input() chance?: number;
+  @Input() chance: Prediction | null = null;
   files: File[] = [];
   caption = '';
   state: 'closed' | 'making' | 'open' | 'failed' = 'closed';
@@ -34,7 +34,7 @@ export class SharePickComponent {
     if (!pick) return;
     this.state = 'making';
     this.shown = this.key();
-    const said: Said = { pick: { ...pick }, chance: this.chance, ...this.picks.record(pick.kickoff) };
+    const said: Said = { pick: { ...pick }, chance: this.chance?.[pick.choice], score: this.chance?.scores?.[pick.choice], ...this.picks.record(pick.kickoff) };
     const match = this.match;
     try {
       this.files = await Promise.all(SHAPES.map(shape => this.card.pick(match, this.league, shape, said)));

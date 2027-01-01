@@ -25,7 +25,7 @@ export interface MatchTeam { id: string; name: string; shortName?: string; logo?
 export type Outcome = 'home' | 'draw' | 'away';
 
 /** Chances from 0 to 1 that add up to 1. */
-export type Prediction = Record<Outcome, number>;
+export type Prediction = Record<Outcome, number> & { /** The likeliest score for each result, home goals first. */ scores?: Record<Outcome, [number, number]> };
 
 /** Decimal odds before kick-off. */
 export interface BookmakerOdds extends Record<Outcome, number> { bookmaker: string; }

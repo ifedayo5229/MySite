@@ -51,6 +51,7 @@ import { LeaderboardComponent } from './pages/live-football/leaderboard/leaderbo
 import { FanMoodComponent } from './pages/live-football/fan-mood/fan-mood.component';
 import { FlierPanelComponent } from './pages/live-football/flier-panel/flier-panel.component';
 import { FlierPicturesComponent } from './pages/live-football/flier-pictures/flier-pictures.component';
+import { ShareAnalysisComponent } from './pages/live-football/share-analysis/share-analysis.component';
 import { ShareGamesComponent } from './pages/live-football/share-games/share-games.component';
 import { SharePickComponent } from './pages/live-football/share-pick/share-pick.component';
 import { PitchComponent } from './pages/live-football/pitch/pitch.component';
@@ -108,7 +109,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     LiveFootballComponent,
     PrivacyComponent,
     LiveNowComponent, MyClubComponent,
-    LeaderboardComponent, MatchHubComponent, FanMoodComponent, InstallCardComponent, PitchComponent, FlierPanelComponent, FlierPicturesComponent, ShareGamesComponent, SharePickComponent,
+    LeaderboardComponent, MatchHubComponent, FanMoodComponent, InstallCardComponent, PitchComponent, FlierPanelComponent, FlierPicturesComponent, ShareAnalysisComponent, ShareGamesComponent, SharePickComponent,
     // Hub
     CodeRainComponent,
     BootSequenceComponent,

@@ -6,5 +6,8 @@
   </li>
 </ul>
 <p class="caption">{{ caption }}</p>
-<button (click)="copy()"><mat-icon>content_copy</mat-icon>Copy caption</button>
+<div class="copies">
+  <button (click)="copy(caption)"><mat-icon>content_copy</mat-icon>Copy caption</button>
+  <button (click)="copy(forX)"><mat-icon>content_copy</mat-icon>Copy for X, no link</button>
+</div>
 <p *ngIf="note" role="status">{{ note }}</p>
