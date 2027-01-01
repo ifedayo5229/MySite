@@ -15,7 +15,6 @@ import { ThemeService } from '../../services/theme/theme.service';
         <a routerLink="/" fragment="about">About</a>
         <a routerLink="/" fragment="experience">Experience</a>
         <a routerLink="/data-viz" routerLinkActive="on" ariaCurrentWhenActive="page">Data Viz</a>
-        <a routerLink="/tech-news" routerLinkActive="on" ariaCurrentWhenActive="page">Tech News</a>
         <a class="phone-only" routerLink="/" fragment="contact">Contact me</a>
       </nav>
       <button class="icon" (click)="theme.toggle()" [attr.aria-label]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'">

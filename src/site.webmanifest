@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Modilabs",
   "short_name": "Modilabs",
-  "description": "My work, tech news and charts.",
+  "description": "My work and charts.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -7,7 +7,6 @@ import { AuthGuard } from './interceptors/auth.guard';
 import { AuthenticateComponent } from './authentication/authenticate/authenticate.component';
 import { UserManagementComponent } from './pages/user-management/user-management.component';
 import { LandingComponent } from './landing/landing.component';
-import { TechNewsComponent } from './pages/tech-news/tech-news.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
 import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
@@ -26,7 +25,8 @@ const routes: Routes = [
   { path: "login", component: AuthenticateComponent },
   { path: "forgotPassword", component: ForgotPasswordComponent },
   { path: "resetPassword", component: ResetPasswordComponent },
-  { path: "tech-news", component: TechNewsComponent, title: "Tech News | Modilabs" },
+  // Hidden for now. To bring it back, use component: TechNewsComponent here and add its link to the site header.
+  { path: "tech-news", redirectTo: "", pathMatch: "full" },
   { path: "football", component: LiveFootballComponent, title: "M Live Football | Live scores, tables and goal alerts" },
   { path: "privacy", component: PrivacyComponent, title: "Privacy" },
   {
