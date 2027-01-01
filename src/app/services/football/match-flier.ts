@@ -15,14 +15,14 @@ const LAYOUTS = {
 /** The square with a prediction on it, which needs room for a label. */
 const PREDICTED = { ...LAYOUTS.square, home: 222, away: 724, nameSize: 168, middle: 473, radius: 128, link: 1003, linkSize: 34 };
 /** The ball's share of the icon that it is cut from. */
-const BALL = 0.66;
+export const BALL = 0.66;
 
 /** A visitor's pick, for a flier that shows it. */
 export interface Said { pick: Pick; /** From 0 to 1, before kick-off. */ chance?: number; /** The likeliest score if the pick is right. */ score?: [number, number]; /** Picks right and settled this year. */ right: number; settled: number; }
 
 const short = (team: Match['home']) => team.shortName ?? team.name;
 
-function choiceWords(match: Match, choice: Outcome): string { return choice === 'draw' ? 'a draw' : `${short(match[choice])} to win`; }
+export function choiceWords(match: Match, choice: Outcome): string { return choice === 'draw' ? 'a draw' : `${short(match[choice])} to win`; }
 
 /** "Leeds to win, 2-0", with the winner's goals first as people say it. */
 export function predictionWords(match: Match, choice: Outcome, score?: [number, number]): string {

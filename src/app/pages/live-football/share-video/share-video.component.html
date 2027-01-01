@@ -1,0 +1,13 @@
+<button class="opener" (click)="toggle()" [disabled]="state === 'making'" [attr.aria-expanded]="state === 'open'"><mat-icon>{{ state === 'open' ? 'close' : 'movie' }}</mat-icon>{{ state === 'making' ? 'Making the video, ' + (part | percent) : state === 'open' ? 'Close' : 'Make video' }}</button>
+<p *ngIf="state === 'making'">Keep this page open.</p>
+<p *ngIf="state === 'failed'" role="alert">The video was not made. Please try again.</p>
+<p *ngIf="state === 'unable'" role="alert">This browser cannot make videos. Use Chrome on your phone or computer.</p>
+<p *ngIf="state === 'short'" role="status">{{ match.state === 'pre' ? 'Both clubs need at least three league games this season first.' : 'There are not enough match numbers for this one yet.' }}</p>
+<section *ngIf="state === 'open'" aria-label="Your video">
+  <video [src]="url" controls playsinline loop [muted]="true" width="270" height="480"></video>
+  <button class="main" (click)="share()"><mat-icon>share</mat-icon>Share</button>
+  <p class="caption">{{ caption }}</p>
+  <button (click)="copy()"><mat-icon>content_copy</mat-icon>Copy caption</button>
+  <p>It has no sound. Add one in TikTok before you post.</p>
+  <p *ngIf="note" role="status">{{ note }}</p>
+</section>

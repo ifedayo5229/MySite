@@ -11,7 +11,8 @@ export interface MatchFacts { home: SeasonGame[]; away: SeasonGame[]; shots: Sho
 /** Fewer league games than this say nothing. */
 export const MIN_GAMES = 3;
 /** Home and away. Checked on this panel colour for colour-blind readers. */
-const TEAM = ['#e8602f', '#3987e5'], LEVEL = '#8b958c', PANEL = '#0c2113', FAINT = 'rgba(246,247,242,.72)';
+export const TEAM = ['#e8602f', '#3987e5'], LEVEL = '#8b958c', PANEL = '#0c2113';
+const FAINT = 'rgba(246,247,242,.72)';
 const EDGE = 50, PAD = 36, LEFT = EDGE + PAD, RIGHT = W - LEFT;
 const LAYOUTS = {
   status: { height: 1920, brand: 176, brandSize: 42, title: 296, titleSize: 120, sub: 390, subSize: 36, small: 30, chart: [436, 886], rows: [902, 1322], count: 5, last: [1338, 1640], link: 1723, linkSize: 44 },
@@ -23,7 +24,12 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const points = (g: SeasonGame) => g.scored > g.conceded ? 3 : g.scored === g.conceded ? 1 : 0;
 const letter = (g: SeasonGame) => ({ 3: 'W', 1: 'D', 0: 'L' })[points(g)]!;
 const round = (n: number, places: number) => n.toFixed(places);
-const percent = (n: number) => `${Math.round(n * 100)}%`;
+export const percent = (n: number) => `${Math.round(n * 100)}%`;
+
+export const pointsOf = (games: SeasonGame[]) => sum(games.map(points));
+export const count = (games: SeasonGame[], result: 'W' | 'D' | 'L') => games.filter(g => letter(g) === result).length;
+/** The last five results, oldest first. */
+export const last = (games: SeasonGame[]) => games.slice(-5).map(letter);
 
 /** Is there enough to draw? */
 export function enough(match: Match, facts: MatchFacts): boolean {
@@ -31,7 +37,7 @@ export function enough(match: Match, facts: MatchFacts): boolean {
 }
 
 /** Shares of a season, so that clubs with different numbers of games compare fairly. */
-function seasonMeasures({ home, away }: MatchFacts): { label: string; home: string; away: string; sizes: [number, number] }[] {
+export function seasonMeasures({ home, away }: MatchFacts): { label: string; home: string; away: string; sizes: [number, number] }[] {
   const row = (label: string, of: (games: SeasonGame[]) => number, show: (n: number) => string) => {
     const sizes: [number, number] = [of(home), of(away)];
     return { label, home: show(sizes[0]), away: show(sizes[1]), sizes };
@@ -48,8 +54,7 @@ function seasonMeasures({ home, away }: MatchFacts): { label: string; home: stri
 
 /** "won 5, drew 4, lost 0" */
 function record(games: SeasonGame[]): string {
-  const count = (l: string) => games.filter(g => letter(g) === l).length;
-  return `won ${count('W')}, drew ${count('D')}, lost ${count('L')}`;
+  return `won ${count(games, 'W')}, drew ${count(games, 'D')}, lost ${count(games, 'L')}`;
 }
 
 function shotsOf(facts: MatchFacts, home: boolean): number { return facts.shots.filter(s => s.home === home).length; }
@@ -125,9 +130,9 @@ export function drawAnalysis(match: Match, league: string, facts: MatchFacts, ch
   return canvas;
 }
 
-interface Line { /** Left to right. */ spots: [number, number][]; goals: [number, number][]; wide: number; stepped: boolean; }
+export interface Line { /** Left to right. */ spots: [number, number][]; goals: [number, number][]; wide: number; stepped: boolean; }
 
-function seasonLines(facts: MatchFacts): [Line[], string, string] {
+export function seasonLines(facts: MatchFacts): [Line[], string, string] {
   const wide = Math.max(facts.home.length, facts.away.length);
   return [[facts.home, facts.away].map(games => {
     let total = 0;
@@ -135,7 +140,7 @@ function seasonLines(facts: MatchFacts): [Line[], string, string] {
   }), 'Points this season', 'League games played'];
 }
 
-function matchLines(match: Match, facts: MatchFacts): [Line[], string, string] {
+export function matchLines(match: Match, facts: MatchFacts): [Line[], string, string] {
   const scored = match.events.filter(e => e.score).map(e => ({ home: e.home, minute: parseInt(e.minute, 10) || 0 }));
   const wide = [...facts.shots, ...scored].some(s => s.minute > 90) ? 120 : 90;
   const end = match.state === 'in' ? Math.max(wide * match.progress / 100, ...facts.shots.map(s => s.minute)) : wide;

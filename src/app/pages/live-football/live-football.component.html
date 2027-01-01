@@ -94,6 +94,7 @@
               </ng-container>
               <app-share-pick *ngIf="owner.on && picks.find(m.id)" [match]="m" [league]="league.name" [chance]="predictions[m.id]"></app-share-pick>
               <app-share-analysis *ngIf="owner.on && (m.state === 'pre' || m.hasScore)" [match]="m" [league]="league" [chance]="predictions[m.id]"></app-share-analysis>
+              <app-share-video *ngIf="owner.on && (m.state === 'pre' || m.hasScore)" [match]="m" [league]="league" [chance]="predictions[m.id]"></app-share-video>
               <p class="odds mono" *ngIf="m.state === 'pre' && m.odds as odds">
                 <span>{{ odds.bookmaker }} odds</span><span *ngFor="let o of outcomes">{{ o === 'home' ? '1' : o === 'draw' ? 'X' : '2' }} {{ odds[o] | number: '1.2-2' }}</span>
               </p>

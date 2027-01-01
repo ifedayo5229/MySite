@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { LeagueMatch, Match, Outcome, Prediction } from '../../models/live-football.model';
+import { LeagueMatch, Match, Outcome, Pick, Prediction } from '../../models/live-football.model';
 import { drawGames, gamesCaption } from './games-flier';
 import { MatchFacts, analysisCaption, drawAnalysis } from './match-analysis';
 import { Said, Shape, drawFlier, flierCaption, pickCaption } from './match-flier';
@@ -47,6 +47,13 @@ export class ShareCardService {
   }
 
   analysisCaption(match: Match, facts: MatchFacts, chance: Prediction | null, pick?: Outcome): string { return analysisCaption(match, facts, chance, LINK, pick); }
+
+  /** A short video of the analysis, with its caption. Loaded only when asked for. */
+  async video(match: Match, league: string, facts: MatchFacts, chance: Prediction | null, pick: Pick | undefined, done: (part: number) => void): Promise<{ file: File; caption: string }> {
+    const [{ makeVideo, videoCaption }, icon] = await Promise.all([import('./match-video'), this.ready('/assets/app/football-512.png')]);
+    const blob = await makeVideo(match, league, facts, chance, pick, icon, LINK, done);
+    return { file: new File([blob], `${this.fileName(match)}-${match.state === 'pre' ? 'preview' : 'review'}.mp4`, { type: 'video/mp4' }), caption: videoCaption(match, league, chance, pick) };
+  }
 
   private async toFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
     const blob = await new Promise<Blob>((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('No picture')), 'image/jpeg', 0.92));
