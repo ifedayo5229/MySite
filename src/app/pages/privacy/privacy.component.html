@@ -34,7 +34,7 @@
 
     <h2>Questions, or to have something deleted</h2>
     <p>Choose "What should I add?" at the bottom of this page and write your request. Add your email address if you want an answer. If this page changes, the date at the top changes too.</p>
-    <a class="go" routerLink="/football">Go to live football<mat-icon>arrow_forward</mat-icon></a>
+    <a class="go" [routerLink]="app.football ? '/football' : '/'">{{ app.football ? 'Go to live football' : 'Go to the home page' }}<mat-icon>arrow_forward</mat-icon></a>
   </main>
   <app-site-footer></app-site-footer>
 </div>

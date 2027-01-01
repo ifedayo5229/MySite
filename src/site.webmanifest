@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Modilabs",
   "short_name": "Modilabs",
-  "description": "My work, tech news, charts and live football.",
+  "description": "My work, tech news and charts.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -32,18 +32,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Live football",
-      "url": "/football",
-      "icons": [
-        {
-          "src": "/assets/app/football-192.png",
-          "sizes": "192x192"
-        }
-      ]
     }
   ]
 }

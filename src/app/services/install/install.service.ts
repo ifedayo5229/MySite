@@ -1,25 +1,22 @@
 import { Injectable, isDevMode } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { FOOTBALL_ONLY } from '../../site-mode';
 
 /** Chrome and Edge give a page this event when it can be installed. */
 interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }>; }
 
-/** Lets visitors install the whole site, or the football page as an app of its own. */
+/** The football page and the portfolio share no links, so people see only the one they were sent. Each can be installed as its own app. */
 @Injectable({ providedIn: 'root' })
 export class InstallService {
-  football = false;
+  /** True on the football side. The privacy page belongs to both, and keeps the side that its visitor came from. */
+  football = /^\/(football|privacy)\b/.test(location.pathname);
   /** True inside the Android app, which shows only football. It opens the site with app=android. */
   readonly inApp: boolean;
-  /** Hides the portfolio's menu and links. */
-  readonly footballOnly: boolean;
   private prompt: InstallPrompt | null = null;
 
   constructor(private router: Router) {
     if (new URLSearchParams(location.search).get('app') === 'android' || document.referrer.startsWith('android-app://ng.com.modilabs.football')) sessionStorage.setItem('app', 'android');
     this.inApp = sessionStorage.getItem('app') === 'android';
-    this.footballOnly = FOOTBALL_ONLY || this.inApp;
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       this.prompt = e as InstallPrompt;
@@ -29,9 +26,10 @@ export class InstallService {
 
   start(): void {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe(e => {
-      const football = /^\/football\b/.test(e.urlAfterRedirects);
-      this.describe(football || FOOTBALL_ONLY);
-      if (this.inApp && !football && !/^\/privacy\b/.test(e.urlAfterRedirects)) this.router.navigateByUrl('/football', { replaceUrl: true });
+      const privacy = /^\/privacy\b/.test(e.urlAfterRedirects);
+      const football = privacy ? this.football : /^\/football\b/.test(e.urlAfterRedirects);
+      this.describe(football);
+      if (this.inApp && !football) this.router.navigateByUrl('/football', { replaceUrl: true });
     });
     if (!isDevMode() && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* The site works without it. */ });
   }
