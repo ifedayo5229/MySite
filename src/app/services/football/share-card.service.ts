@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { LeagueMatch, Match, Outcome, Pick, Prediction } from '../../models/live-football.model';
 import { drawGames, gamesCaption } from './games-flier';
 import { MatchFacts, analysisCaption, drawAnalysis } from './match-analysis';
+import { drawMaps } from './match-maps';
 import { Said, Shape, drawFlier, flierCaption, pickCaption } from './match-flier';
 
 const LINK = 'https://modilabs.com.ng/live';
@@ -44,6 +45,12 @@ export class ShareCardService {
   async analysis(match: Match, league: string, facts: MatchFacts, chance: Prediction | null, shape: Shape, pick?: Outcome): Promise<File> {
     const icon = await this.ready('/assets/app/football-512.png');
     return this.toFile(drawAnalysis(match, league, facts, chance, shape, icon, LINK, pick), `${this.fileName(match)}-analysis-${shape}`);
+  }
+
+  /** Where the shots came from and where each club was busy. */
+  async maps(match: Match, league: string, facts: MatchFacts, shape: Shape): Promise<File> {
+    const icon = await this.ready('/assets/app/football-512.png');
+    return this.toFile(drawMaps(match, league, facts, shape, icon, LINK), `${this.fileName(match)}-maps-${shape}`);
   }
 
   analysisCaption(match: Match, facts: MatchFacts, chance: Prediction | null, pick?: Outcome): string { return analysisCaption(match, facts, chance, LINK, pick); }

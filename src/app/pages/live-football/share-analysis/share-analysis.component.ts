@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { League, Match, Prediction } from '../../../models/live-football.model';
 import { LiveScoresService } from '../../../services/football/live-scores.service';
 import { enough } from '../../../services/football/match-analysis';
+import { mapped } from '../../../services/football/match-maps';
 import { PicksService } from '../../../services/football/picks.service';
 import { ShareCardService } from '../../../services/football/share-card.service';
 import { SHAPES } from '../flier-pictures/flier-pictures.component';
@@ -29,7 +30,10 @@ export class ShareAnalysisComponent {
     try {
       const facts = await firstValueFrom(this.scores.getFacts(league.slug, match));
       if (!enough(match, facts)) { this.state = 'short'; return; }
-      this.files = await Promise.all(SHAPES.map(shape => this.card.analysis(match, league.name, facts, chance, shape, pick)));
+      this.files = await Promise.all([
+        ...(mapped(facts) ? SHAPES.map(shape => this.card.maps(match, league.name, facts, shape)) : []),
+        ...SHAPES.map(shape => this.card.analysis(match, league.name, facts, chance, shape, pick))
+      ]);
       this.caption = this.card.analysisCaption(match, facts, chance, pick);
       this.state = 'open';
     } catch {

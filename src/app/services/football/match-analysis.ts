@@ -4,9 +4,11 @@ import { INK, MID, Shape, W, address, anton, brand, grass, predictionWords, sans
 
 export interface SeasonGame { scored: number; conceded: number; atHome: boolean; }
 export interface Shot { minute: number; home: boolean; }
+/** An action with its place, both from 0 to 100. x runs towards the goal that club attacks. */
+export interface Spot { home: boolean; x: number; y: number; kind: 'goal' | 'target' | 'wide' | 'other'; }
 export interface Measure { label: string; home: number; away: number; unit: string; }
 /** Before kick-off it holds both league seasons, oldest game first. After it, the match itself. */
-export interface MatchFacts { home: SeasonGame[]; away: SeasonGame[]; shots: Shot[]; measures: Measure[]; }
+export interface MatchFacts { home: SeasonGame[]; away: SeasonGame[]; shots: Shot[]; measures: Measure[]; spots: Spot[]; }
 
 /** Fewer league games than this say nothing. */
 export const MIN_GAMES = 3;
@@ -19,7 +21,7 @@ const LAYOUTS = {
   square: { height: 1080, brand: 52, brandSize: 30, title: 134, titleSize: 84, sub: 202, subSize: 28, small: 26, chart: [232, 590], rows: [606, 828], count: 3, last: [844, 962], link: 1022, linkSize: 30 }
 };
 
-const short = (t: Match['home']) => t.shortName ?? t.name;
+export const short = (t: Match['home']) => t.shortName ?? t.name;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const points = (g: SeasonGame) => g.scored > g.conceded ? 3 : g.scored === g.conceded ? 1 : 0;
 const letter = (g: SeasonGame) => ({ 3: 'W', 1: 'D', 0: 'L' })[points(g)]!;
@@ -154,7 +156,7 @@ export function matchLines(match: Match, facts: MatchFacts): [Line[], string, st
   }), 'Shots through the match', scored.length ? 'Minute. A dot is a goal.' : 'Minute'];
 }
 
-function panel(c: CanvasRenderingContext2D, [top, bottom]: number[]): void {
+export function panel(c: CanvasRenderingContext2D, [top, bottom]: number[]): void {
   c.fillStyle = PANEL;
   c.beginPath();
   c.roundRect(EDGE, top, W - 2 * EDGE, bottom - top, 22);
@@ -162,7 +164,7 @@ function panel(c: CanvasRenderingContext2D, [top, bottom]: number[]): void {
 }
 
 /** What the chart shows, and which colour is which club. */
-function heading(c: CanvasRenderingContext2D, title: string, y: number, size: number, names: string[]): void {
+export function heading(c: CanvasRenderingContext2D, title: string, y: number, size: number, names: string[]): void {
   c.fillStyle = INK;
   c.textAlign = 'left';
   c.font = `600 ${size * 1.12}px "IBM Plex Sans", sans-serif`;
@@ -179,7 +181,7 @@ function heading(c: CanvasRenderingContext2D, title: string, y: number, size: nu
   }
 }
 
-function dot(c: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string): void {
+export function dot(c: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string): void {
   c.fillStyle = colour;
   c.beginPath();
   c.arc(x, y, r, 0, 7);

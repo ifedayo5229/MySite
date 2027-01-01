@@ -8,7 +8,7 @@ export const SHAPES: Shape[] = ['status', 'square'];
 /** Finished fliers, each with a Share button, and the caption that goes with them. */
 @Component({ selector: 'app-flier-pictures', templateUrl: './flier-pictures.component.html', styleUrls: ['./flier-pictures.component.scss'] })
 export class FlierPicturesComponent implements OnChanges, OnDestroy {
-  /** In the order of SHAPES. */
+  /** In the order of SHAPES, once for each kind of picture. */
   @Input() files: File[] = [];
   @Input() caption = '';
   pictures: { shape: Shape; name: string; file: File; url: string }[] = [];
@@ -22,7 +22,7 @@ export class FlierPicturesComponent implements OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['files']) return;
     this.clear();
-    this.pictures = this.files.map((file, i) => ({ shape: SHAPES[i], name: this.names[SHAPES[i]], file, url: URL.createObjectURL(file) }));
+    this.pictures = this.files.map((file, i) => ({ shape: SHAPES[i % SHAPES.length], name: this.names[SHAPES[i % SHAPES.length]], file, url: URL.createObjectURL(file) }));
   }
 
   ngOnDestroy(): void { this.clear(); }
@@ -37,7 +37,7 @@ export class FlierPicturesComponent implements OnChanges, OnDestroy {
 
   async copy(words: string): Promise<void> { this.note = await this.copyText(words) ? 'The caption is copied.' : 'Your browser did not allow copying. Select the caption instead.'; }
 
-  trackShape(_: number, picture: { shape: Shape }): string { return picture.shape; }
+  trackShape(_: number, picture: { url: string }): string { return picture.url; }
 
   private copyText(words: string): Promise<boolean> {
     return navigator.clipboard ? navigator.clipboard.writeText(words).then(() => true, () => false) : Promise.resolve(false);

@@ -5,7 +5,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { LEAGUES } from './leagues';
 import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, NewsStory, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
-import { MatchFacts, SeasonGame } from './match-analysis';
+import { MatchFacts, SeasonGame, Spot } from './match-analysis';
 
 /** The feed's name for each match stat, and ours. */
 const STATS: [string, string, string?][] = [
@@ -117,7 +117,7 @@ export class LiveScoresService {
 
   /** What the analysis picture needs: both league seasons up to this match, or what happened in it. */
   getFacts(league: string, match: Match): Observable<MatchFacts> {
-    const none: MatchFacts = { home: [], away: [], shots: [], measures: [] };
+    const none: MatchFacts = { home: [], away: [], shots: [], measures: [], spots: [] };
     if (match.state === 'pre') {
       return forkJoin([match.home, match.away].map(t => this.getSeason(league, t.id, match.kickoff))).pipe(map(([home, away]) => ({ ...none, home, away })));
     }
@@ -127,6 +127,12 @@ export class LiveScoresService {
       const number = (side: string, name: string) => parseFloat(d.boxscore?.teams?.find((t: any) => t.homeAway === side)?.statistics?.find((s: any) => s.name === name)?.displayValue);
       const shots = (d.commentary ?? []).filter((x: any) => SHOT.test(x.play?.type?.type ?? ''))
         .map((x: any) => ({ minute: parseInt(x.play.clock?.displayValue, 10) || 0, home: x.play.team?.displayName === match.home.name }));
+      const placed = new Map<string, any>((d.commentary ?? []).filter((x: any) => x.play?.team && x.play.fieldPositionX).map((x: any) => [x.play.id, x.play]));
+      const spots = [...placed.values()].filter(p => !/own-goal/.test(p.type?.type ?? '')).map((p): Spot => {
+        const type = p.type?.type ?? '';
+        const kind = /^goal|scored/.test(type) ? 'goal' : /on-target|saved/.test(type) ? 'target' : SHOT.test(type) ? 'wide' : 'other';
+        return { home: p.team.displayName === match.home.name, x: p.fieldPositionX, y: p.fieldPositionY ?? 0, kind };
+      });
       const measure = (label: string, unit: string, value: (side: string) => number) => ({ label, unit, home: Math.round(value('home')), away: Math.round(value('away')) });
       const measures = [
         measure('Possession', '%', s => number(s, 'possessionPct')),
@@ -135,7 +141,7 @@ export class LiveScoresService {
         measure('Corners', '', s => number(s, 'wonCorners')),
         measure('Fouls', '', s => number(s, 'foulsCommitted'))
       ].filter(m => !isNaN(m.home + m.away));
-      return { ...none, shots, measures };
+      return { ...none, shots, measures, spots };
     }));
   }
 
