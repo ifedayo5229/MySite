@@ -12,7 +12,7 @@ export default async (request: Request, context: { next(request: Request): Promi
   headers.delete('etag');
   headers.delete('content-length');
   headers.delete('accept-ranges');
-  return new Response(asFootball(await page.text()), { status: 200, headers });
+  return new Response(asFootball(await page.text(), new URL(request.url).pathname), { status: 200, headers });
 };
 
-export const config = { path: ['/football', '/live'], onError: 'bypass' };
+export const config = { path: ['/football', '/football/*', '/live'], onError: 'bypass' };

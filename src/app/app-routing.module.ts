@@ -8,6 +8,7 @@ import { AuthenticateComponent } from './authentication/authenticate/authenticat
 import { UserManagementComponent } from './pages/user-management/user-management.component';
 import { LandingComponent } from './landing/landing.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
+import { ReviewsComponent } from './pages/reviews/reviews.component';
 import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
 import { CaseStudyComponent } from './portfolio/case-study/case-study.component';
@@ -28,6 +29,8 @@ const routes: Routes = [
   // Hidden for now. To bring it back, use component: TechNewsComponent here and add its link to the site header.
   { path: "tech-news", redirectTo: "", pathMatch: "full" },
   { path: "football", component: LiveFootballComponent, title: "M Live Football | Live scores, tables and goal alerts" },
+  { path: "football/reviews", component: ReviewsComponent },
+  { path: "football/reviews/:slug", component: ReviewsComponent },
   // A short link for sharing. Its preview comes from netlify/edge-functions/football-preview.ts.
   { path: "live", redirectTo: "football", pathMatch: "full" },
   { path: "privacy", component: PrivacyComponent, title: "Privacy" },

@@ -44,6 +44,8 @@ import { UserDetailsDialogComponent } from './pages/user-management/user-details
 import { LandingComponent } from './landing/landing.component';
 import { TechNewsComponent } from './pages/tech-news/tech-news.component';
 import { LiveFootballComponent } from './pages/live-football/live-football.component';
+import { ReviewsComponent } from './pages/reviews/reviews.component';
+import { LatestReviewComponent } from './pages/live-football/latest-review/latest-review.component';
 import { PrivacyComponent } from './pages/privacy/privacy.component';
 import { MyClubComponent } from './pages/live-football/my-club/my-club.component';
 import { LiveNowComponent } from './pages/live-football/live-now/live-now.component';
@@ -109,7 +111,7 @@ import { StyleGuideComponent } from './style-guide/style-guide.component';
     UserDetailsDialogComponent,
     TechNewsComponent,
     LiveFootballComponent,
-    PrivacyComponent,
+    PrivacyComponent, ReviewsComponent, LatestReviewComponent,
     LiveNowComponent, MyClubComponent,
     LeaderboardComponent, MatchHubComponent, FanMoodComponent, InstallCardComponent, PitchComponent, FlierPanelComponent, FlierPicturesComponent, FollowLinksComponent, ShareAnalysisComponent, ShareGamesComponent, SharePickComponent, ShareVideoComponent,
     // Hub

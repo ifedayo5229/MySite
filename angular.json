@@ -29,6 +29,7 @@
               "src/favicon.ico",
               "src/assets",
               "src/_redirects",
+              "src/robots.txt",
               "src/sw.js",
               "src/site.webmanifest",
               "src/football.webmanifest",

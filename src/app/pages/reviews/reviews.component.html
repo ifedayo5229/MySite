@@ -1,0 +1,38 @@
+<div class="site">
+  <app-site-header></app-site-header>
+  <main class="wrap">
+    <ng-container *ngIf="!open">
+      <h1 class="title">Previews and reviews</h1>
+      <p class="sub">What to expect before the match, and what the numbers say after it.</p>
+      <div class="kinds" role="group" aria-label="Show">
+        <button *ngFor="let k of kinds" (click)="kind = k.kind" [attr.aria-pressed]="kind === k.kind">{{ k.label }}</button>
+      </div>
+      <p *ngIf="!shown.length">There are no {{ kind === 'Preview' ? 'previews' : 'reviews' }} yet.</p>
+      <ul>
+        <li *ngFor="let r of shown">
+          <a [routerLink]="['/football/reviews', r.slug]">
+            <span class="top"><b>{{ r.kind }}</b><span>{{ r.kickoff | date: (r.kind === 'Preview' ? 'EEE d MMM, HH:mm' : 'EEE d MMM') }}</span></span>
+            <h2>{{ nameOf(r) }}</h2>
+            <p>{{ r.summary }}</p>
+          </a>
+        </li>
+      </ul>
+    </ng-container>
+
+    <article *ngIf="open as r">
+      <a class="back" routerLink="/football/reviews"><mat-icon>chevron_left</mat-icon>All previews and reviews</a>
+      <p class="top"><b>{{ r.kind }}</b><span>{{ r.league }}, {{ r.kickoff | date: (r.kind === 'Preview' ? 'EEE d MMM, HH:mm' : 'EEE d MMM') }}</span></p>
+      <h1>{{ r.match }}</h1>
+      <p class="headline">{{ r.headline }}</p>
+      <ng-container *ngFor="let p of r.parts">
+        <h2 *ngIf="p.heading">{{ p.heading }}</h2>
+        <p>{{ p.text }}</p>
+        <figure *ngIf="p.picture as i">
+          <img [src]="i.src" [alt]="i.alt" [width]="i.width" [height]="i.height">
+          <figcaption>{{ i.caption }}</figcaption>
+        </figure>
+      </ng-container>
+    </article>
+  </main>
+  <app-site-footer></app-site-footer>
+</div>

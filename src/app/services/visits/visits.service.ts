@@ -9,7 +9,7 @@ const SCRIPT = 'https://gc.zgo.at/count.js';
 const LIVE_HOSTS = ['modilabs.com.ng', 'www.modilabs.com.ng', 'ifedayoademodi.info', 'www.ifedayoademodi.info', 'oluwaseunademodi.netlify.app'];
 
 /** The login and admin pages are not counted. */
-const PUBLIC_PAGES = /^\/($|data-viz$|tech-news$|football$|projects\/)/;
+const PUBLIC_PAGES = /^\/($|data-viz$|tech-news$|football$|football\/reviews|projects\/)/;
 
 /** Links worth knowing about, and the name each one has on the GoatCounter page. */
 const LINKS: [RegExp, string][] = [
