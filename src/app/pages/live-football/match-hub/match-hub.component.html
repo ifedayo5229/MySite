@@ -1,0 +1,35 @@
+<section *ngIf="lines.length">
+  <h3>{{ match.state === 'pre' ? 'Before the match' : match.state === 'in' ? 'Catch me up' : 'The match in short' }}</h3>
+  <ul class="catch"><li *ngFor="let l of lines">{{ l }}</li></ul>
+</section>
+
+<section *ngIf="change" class="change">
+  <h3>What the last goal changed<small>{{ change.team }}, {{ change.minute }}</small></h3>
+  <ul><li *ngFor="let l of change.lines">{{ l }}</li></ul>
+</section>
+
+<section><app-fan-mood [match]="match"></app-fan-mood></section>
+
+<section>
+  <h3>Watch</h3>
+  <ul class="links">
+    <li *ngIf="highlights?.url"><a [href]="highlights!.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ highlights!.label }}</a></li>
+    <li *ngFor="let v of details?.clips"><a [href]="v.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ v.title }}</a></li>
+    <li *ngFor="let v of videos"><a [href]="v.url" target="_blank" rel="noopener"><mat-icon>smart_display</mat-icon>{{ v.label }}</a></li>
+    <ng-container *ngIf="match.state !== 'post'">
+      <li *ngIf="league.superSport"><a href="https://supersport.com/tv-guide" target="_blank" rel="noopener"><mat-icon>live_tv</mat-icon>Live in Nigeria: SuperSport, on DStv and GOtv</a></li>
+      <li *ngIf="league.watchUrl"><a [href]="league.watchUrl" target="_blank" rel="noopener"><mat-icon>public</mat-icon>Live in other countries</a></li>
+    </ng-container>
+  </ul>
+  <p class="quiet" *ngIf="league.superSport && match.state !== 'post'">Check the guide for the channel. Not every match is on every package.</p>
+  <p class="quiet" *ngIf="!videos.length && !highlights?.url && !details?.clips?.length && (match.state === 'post' || (!league.superSport && !league.watchUrl))">There are no official videos to link to for this match.</p>
+</section>
+
+<section>
+  <h3>News</h3>
+  <ul class="links" *ngIf="details?.report as r"><li><a [href]="r.url" target="_blank" rel="noopener"><mat-icon>article</mat-icon><span>{{ r.title }}<small>ESPN, this match</small></span></a></li></ul>
+  <ng-container *ngIf="news$ | async as news">
+    <ul class="links"><ng-container *ngFor="let n of news"><li *ngIf="!isShown(n)"><a [href]="n.url" target="_blank" rel="noopener"><mat-icon>article</mat-icon><span>{{ n.title }}<small>ESPN, {{ n.about }}, {{ n.date | date: 'd MMM' }}</small></span></a></li></ng-container></ul>
+    <p class="quiet" *ngIf="!news.length && !details?.report">There is no recent news about these clubs.</p>
+  </ng-container>
+</section>

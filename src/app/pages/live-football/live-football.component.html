@@ -48,6 +48,7 @@
                 <p><b>{{ g.team }}</b><span *ngIf="g.text">{{ g.text }}</span></p>
                 <p class="mono"><b>{{ g.score }}</b><span>{{ g.minute }}</span></p>
                 <button (click)="closeMoment(m.id)" aria-label="Close goal"><mat-icon>close</mat-icon></button>
+                <ul class="effect" *ngIf="g.live && changes[m.id] as c"><li *ngFor="let l of c.lines">{{ l }}</li></ul>
               </div>
               <div class="score">
                 <p class="team home" [class.won]="m.home.winner"><span>{{ m.home.name }}</span><img *ngIf="m.home.logo" [src]="m.home.logo" alt="" width="36" height="36" loading="lazy"></p>
@@ -92,6 +93,10 @@
               </p>
               <p class="meta mono" *ngIf="m.venue || m.usTv"><span *ngIf="m.venue">{{ m.venue }}</span><span *ngIf="m.usTv">US TV: {{ m.usTv }}</span></p>
               <div class="toggles mono">
+                <button (click)="toggle(m, 'hub')" [attr.aria-expanded]="openId === m.id && view === 'hub'">
+                  Match hub<mat-icon>{{ openId === m.id && view === 'hub' ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+                <button *ngIf="m.hasScore" (click)="share(m)" [disabled]="sharing === m.id"><mat-icon>share</mat-icon>{{ sharing === m.id ? 'Making the picture' : 'Share' }}</button>
                 <ng-container *ngIf="highlights(m) as h"><a *ngIf="h.url" [href]="h.url" target="_blank" rel="noopener"><mat-icon>play_circle</mat-icon>{{ h.label }}</a><span class="soon" *ngIf="!h.url">{{ h.label }}</span></ng-container>
                 <button *ngIf="m.hasScore" (click)="toggle(m, 'commentary')" [attr.aria-expanded]="openId === m.id && view === 'commentary'">
                   {{ m.state === 'in' ? 'Live commentary' : 'Commentary' }}<mat-icon>{{ openId === m.id && view === 'commentary' ? 'expand_less' : 'expand_more' }}</mat-icon>
@@ -100,7 +105,11 @@
                   Line-ups and stats<mat-icon>{{ openId === m.id && view === 'teams' ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </button>
               </div>
-              <div class="details" *ngIf="openId === m.id" tabindex="0" role="region" [attr.aria-label]="(view === 'teams' ? 'Line-ups and stats, ' : 'Commentary, ') + m.home.name + ' v ' + m.away.name">
+              <p class="note" *ngIf="shareNote?.matchId === m.id" role="status">{{ shareNote!.text }}</p>
+              <div class="details" *ngIf="openId === m.id && view === 'hub'" role="region" [attr.aria-label]="'Match hub, ' + m.home.name + ' v ' + m.away.name" [style.max-height]="'none'">
+                <app-match-hub [match]="m" [league]="league" [details]="details" [chance]="predictions[m.id]" [change]="changes[m.id]" [highlights]="highlights(m)"></app-match-hub>
+              </div>
+              <div class="details" *ngIf="openId === m.id && view !== 'hub'" tabindex="0" role="region" [attr.aria-label]="(view === 'teams' ? 'Line-ups and stats, ' : 'Commentary, ') + m.home.name + ' v ' + m.away.name">
                 <p class="note" *ngIf="!details && !detailsFailed" role="status">Loading</p>
                 <p class="note" *ngIf="!details && detailsFailed" role="alert">This did not load. Select it again to retry.</p>
                 <ng-container *ngIf="details as d">

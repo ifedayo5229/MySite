@@ -11,6 +11,8 @@ export interface League {
   roundHighlights?: string;
   /** The league's own list of broadcasters by country. */
   watchUrl?: string;
+  /** Shown in Nigeria by SuperSport, on DStv and GOtv. */
+  superSport?: boolean;
 }
 
 export interface MatchTeam { id: string; name: string; logo?: string; score: string; winner: boolean;
@@ -53,6 +55,8 @@ export interface MatchEvent {
   position: number;
   /** The score once this goal went in. Empty for a red card. */
   score: string;
+  /** Who scored. Missing for own goals. */
+  playerId?: string;
 }
 
 /** A goal being shown on a match card. */
@@ -85,7 +89,7 @@ export interface MyClub { id: string; name: string; logo?: string;
 /** A followed club's next or current match. */
 export interface ClubMatch { league: string; competition: string; day: string; match: Match; }
 
-export interface Scorer { name: string; team: string; teamId: string; total: number; played: number;
+export interface Scorer { id?: string; name: string; team: string; teamId: string; total: number; played: number;
   /** How many of them came in a match being played now. */
   now?: number;
 }
@@ -100,6 +104,9 @@ export interface Lineup { team: string; formation: string; starters: Player[]; s
 
 export interface MatchStat { label: string; home: string; away: string; }
 
+/** A news story on another site. */
+export interface NewsStory { title: string; url: string; date: Date; about: string; }
+
 export interface MatchDetails {
   /** Newest first. */
   commentary: CommentaryLine[];
@@ -108,6 +115,10 @@ export interface MatchDetails {
   stats: MatchStat[];
   /** ESPN's short clips, for the few leagues that have them. */
   clips: { title: string; url: string }[];
+  /** Who made each goal, in the order they went in. */
+  goals: { assistId?: string }[];
+  /** The written report or preview of this match. */
+  report: NewsStory | null;
   attendance: number;
   /** The feed has a place for these but has left it empty in every league checked. */
   officials: { name: string; role: string }[];

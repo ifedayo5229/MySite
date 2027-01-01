@@ -1,0 +1,34 @@
+<h3>Fan mood</h3>
+<ng-container *ngIf="open">
+  <p class="ask">{{ side ? 'How do you feel right now?' : 'Who are you supporting?' }}</p>
+  <div class="sides" role="group" aria-label="Who you support">
+    <button *ngFor="let s of sides" (click)="choose(s)" [attr.aria-pressed]="side === s">{{ name(s) }}</button>
+  </div>
+  <div class="faces" *ngIf="side" role="group" aria-label="How you feel">
+    <button *ngFor="let m of moods; let i = index" (click)="feel(i)" [attr.aria-pressed]="mine === i" [disabled]="sending"><span aria-hidden="true">{{ m.face }}</span>{{ m.name }}</button>
+  </div>
+  <div class="sayings" *ngIf="side && mine !== null" role="group" aria-label="Say something">
+    <button *ngFor="let s of sayings; let i = index" (click)="say(i)" [attr.aria-pressed]="sent === i" [disabled]="sending">{{ s }}</button>
+  </div>
+  <p class="problem" *ngIf="problem" role="alert">{{ problem }}</p>
+</ng-container>
+
+<ng-container *ngIf="mood && people">
+  <ul class="now">
+    <ng-container *ngFor="let s of sides"><li *ngIf="mood[s].people" [class]="s">
+      <span class="face" aria-hidden="true">{{ most(mood[s]).face }}</span>
+      <span><b>{{ name(s) }}</b>Mostly {{ most(mood[s]).name.toLowerCase() }}, from {{ mood[s].people }} {{ mood[s].people === 1 ? 'fan' : 'fans' }}</span>
+    </li></ng-container>
+  </ul>
+  <figure *ngIf="mood.points.length > 1">
+    <svg [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height" preserveAspectRatio="none" role="img" aria-label="Each side's mood over the match, higher is happier">
+      <line x1="0" [attr.x2]="chart.width" [attr.y1]="chart.height / 2" [attr.y2]="chart.height / 2"></line>
+      <polyline *ngFor="let s of sides" [class]="s" [attr.points]="lines[s]"></polyline>
+    </svg>
+    <figcaption><span class="home">{{ name('home') }}</span><span class="away">{{ name('away') }}</span><span>Higher is happier</span></figcaption>
+  </figure>
+  <ul class="said" *ngIf="mood.said.length" aria-label="What fans are saying">
+    <li *ngFor="let s of mood.said"><b>{{ sayings[s.say] }}</b><span>{{ name(s.side) }}{{ s.count > 1 ? ', ' + s.count + ' times' : '' }}</span></li>
+  </ul>
+</ng-container>
+<p class="ask" *ngIf="!people">{{ open ? 'Nobody has answered yet. Be the first.' : 'Fans can join in here from an hour before kick-off until a while after the match.' }}</p>

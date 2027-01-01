@@ -46,6 +46,9 @@ main { padding-block: 48px 88px; }
 @keyframes goal-in { from { opacity: 0; transform: translateY(-14px); } }
 @keyframes shout { 50% { transform: scale(1.12) rotate(-3deg); } }
 
+.goal:has(.effect) { flex-wrap: wrap; }
+.effect { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 18px; padding-top: 8px; border-top: 1px solid rgb(255 255 255 / .35); font-size: 15px; line-height: 1.4; li:first-child { font-weight: 600; } }
+
 .events { display: grid; margin-top: 8px; font-size: 14px; color: var(--muted);
   li { width: calc(50% - 58px); margin-left: auto; }
   .home { margin-left: 0; text-align: right; }

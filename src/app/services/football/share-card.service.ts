@@ -1,0 +1,132 @@
+import { Injectable } from '@angular/core';
+import { Match } from '../../models/live-football.model';
+
+const LINK = 'https://modilabs.com.ng/live';
+/** The shape of a phone screen, as WhatsApp Status shows it. */
+const W = 1080, H = 1920, MID = W / 2, EDGE = 80;
+const INK = '#f1f3ee', MUTED = '#a9b1a5', DARK = '#0e130e', ACCENT = '#d63e14', BRIGHT = '#ff8157';
+const MAX_SCORERS = 6;
+
+/** Draws a match as a picture and hands it to the phone's share menu. Club badges are left out, because they belong to the clubs. */
+@Injectable({ providedIn: 'root' })
+export class ShareCardService {
+  /** Gives "saved" where there is no share menu, and the picture was downloaded instead. */
+  async share(match: Match, league: string, changes: string[]): Promise<'shared' | 'saved' | 'closed'> {
+    const blob = await this.draw(match, league, changes);
+    const name = `${match.home.name} ${match.away.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const file = new File([blob], `m-live-football-${name}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: LINK });
+        return 'shared';
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return 'closed';
+      }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    return 'saved';
+  }
+
+  private async draw(match: Match, league: string, changes: string[]): Promise<Blob> {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const c = canvas.getContext('2d')!;
+    const [icon] = await Promise.all([
+      this.image('/assets/app/football-192.png'),
+      ...['40px Anton', '40px "IBM Plex Sans"', '600 40px "IBM Plex Sans"', '40px "IBM Plex Mono"'].map(f => document.fonts.load(f).catch(() => null))
+    ]);
+
+    c.fillStyle = DARK;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = ACCENT;
+    c.fillRect(0, 0, W, 18);
+
+    // Kept clear of the top and bottom, which WhatsApp covers with its own buttons.
+    c.font = '64px Anton, sans-serif';
+    c.textBaseline = 'middle';
+    const brand = 'M LIVE FOOTBALL';
+    const left = MID - (110 + 28 + c.measureText(brand).width) / 2;
+    if (icon) c.drawImage(icon, left, 215, 110, 110);
+    c.fillStyle = INK;
+    c.textAlign = 'left';
+    c.fillText(brand, left + 138, 274);
+    this.line(c, league, 400, '40px "IBM Plex Sans", sans-serif', MUTED);
+
+    [match.home, match.away].forEach((t, i) => this.team(c, t.name, i ? MID + 20 : EDGE, MID - EDGE - 20));
+    c.textAlign = 'center';
+    this.line(c, `${match.home.score} - ${match.away.score}`, 800, '300px Anton, sans-serif', INK);
+    const status = match.state === 'in' ? `LIVE ${match.status}` : match.status === 'FT' ? 'FULL TIME' : match.status;
+    c.font = '600 44px "IBM Plex Sans", sans-serif';
+    const pill = c.measureText(status).width + 72;
+    c.fillStyle = match.state === 'in' ? ACCENT : '#333c32';
+    c.beginPath();
+    c.roundRect(MID - pill / 2, 986, pill, 78, 39);
+    c.fill();
+    this.line(c, status, 1027, c.font, '#ffffff');
+
+    [true, false].forEach(home => {
+      const goals = match.events.filter(e => e.score && e.home === home).map(e => `${e.text} ${e.minute}`);
+      const shown = goals.length > MAX_SCORERS ? [...goals.slice(0, MAX_SCORERS - 1), `and ${goals.length - MAX_SCORERS + 1} more`] : goals;
+      c.textAlign = home ? 'right' : 'left';
+      shown.forEach((g, i) => {
+        c.font = '34px "IBM Plex Sans", sans-serif';
+        c.fillStyle = MUTED;
+        c.fillText(this.fit(c, g, MID - EDGE - 30), home ? MID - 30 : MID + 30, 1130 + i * 48);
+      });
+    });
+
+    c.textAlign = 'center';
+    if (changes.length) {
+      this.line(c, 'What the last goal changed', 1470, '34px "IBM Plex Sans", sans-serif', MUTED);
+      changes.slice(0, 3).forEach((t, i) => this.line(c, t, 1532 + i * 58, '600 42px "IBM Plex Sans", sans-serif', i ? INK : BRIGHT));
+    }
+    this.line(c, LINK.replace('https://', ''), 1755, '40px "IBM Plex Mono", monospace', BRIGHT);
+    return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('No picture')), 'image/png'));
+  }
+
+  /** A club's name on up to two lines, as large as fits. */
+  private team(c: CanvasRenderingContext2D, name: string, x: number, width: number): void {
+    const words = name.toUpperCase().split(' ');
+    const options = words.map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')].filter(Boolean));
+    c.textAlign = 'center';
+    c.fillStyle = INK;
+    let size = 92;
+    let best = options[0];
+    for (; size > 36; size -= 4) {
+      c.font = `${size}px Anton, sans-serif`;
+      const widest = (o: string[]) => Math.max(...o.map(t => c.measureText(t).width));
+      best = options.reduce((a, b) => widest(b) < widest(a) ? b : a);
+      if (c.measureText(name.toUpperCase()).width <= width) best = [name.toUpperCase()];
+      if (widest(best) <= width) break;
+    }
+    best.forEach((t, i) => c.fillText(t, x + width / 2, 545 + (i - (best.length - 1) / 2) * size * 1.2));
+  }
+
+  private line(c: CanvasRenderingContext2D, text: string, y: number, font: string, colour: string): void {
+    c.font = font;
+    c.fillStyle = colour;
+    c.textAlign = 'center';
+    c.fillText(this.fit(c, text, W - 2 * EDGE), MID, y);
+  }
+
+  private fit(c: CanvasRenderingContext2D, text: string, width: number): string {
+    if (c.measureText(text).width <= width) return text;
+    let short = text;
+    while (short && c.measureText(short + '…').width > width) short = short.slice(0, -1);
+    return short.trim() + '…';
+  }
+
+  private image(url: string): Promise<HTMLImageElement | null> {
+    return new Promise(done => {
+      const image = new Image();
+      image.onload = () => done(image);
+      image.onerror = () => done(null);
+      image.src = url;
+    });
+  }
+}

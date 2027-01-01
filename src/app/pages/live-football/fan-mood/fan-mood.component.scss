@@ -1,0 +1,29 @@
+:host { display: grid; gap: 12px; }
+h3 { font-size: 17px; font-weight: 600; }
+.ask { font-size: 14px; color: var(--muted); }
+.sides, .faces, .sayings { display: flex; flex-wrap: wrap; gap: 8px; }
+button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.3;
+  &:hover:not(:disabled) { border-color: var(--ink); }
+  &[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); } }
+.sides button { flex: 1 1 0; font-weight: 600; overflow-wrap: anywhere; }
+.faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+  button { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; font-size: 12px; }
+  span { font-size: 28px; line-height: 1.2; } }
+.problem { font-size: 14px; color: var(--accent-text); }
+.now { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;
+  li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--bg); font-size: 14px; line-height: 1.4; }
+  .away { border-color: var(--ink); }
+  b { display: block; font-weight: 600; }
+  .face { font-size: 30px; line-height: 1; } }
+figure { margin: 0; }
+svg { display: block; width: 100%; height: 90px; }
+line { stroke: var(--line); stroke-dasharray: 4 4; }
+polyline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; &.away { stroke: var(--ink); } }
+figcaption { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; font-size: 13px; color: var(--muted);
+  .home::before, .away::before { content: ''; display: inline-block; width: 16px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--accent); }
+  .away::before { background: var(--ink); }
+  :last-child { margin-left: auto; } }
+.said { display: flex; flex-wrap: wrap; gap: 8px;
+  li { padding: 8px 14px; border-radius: 14px 14px 14px 4px; background: var(--bg); font-size: 14px; line-height: 1.35; }
+  b { display: block; font-weight: 600; }
+  span { font-size: 13px; color: var(--muted); } }

@@ -1,0 +1,10 @@
+:host { display: grid; }
+section { display: grid; gap: 10px; padding: 18px 8px; border-top: 1px solid var(--line); &:first-child { border-top: 0; } }
+h3 { font-size: 17px; font-weight: 600; small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); } }
+.catch { display: grid; gap: 6px; line-height: 1.5; }
+.change ul { display: grid; gap: 4px; line-height: 1.45; li:first-child { font-size: 18px; font-weight: 600; color: var(--accent-text); } }
+.links { display: grid;
+  a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; line-height: 1.4; &:hover { text-decoration: underline; text-underline-offset: 4px; } }
+  mat-icon { flex: none; color: var(--accent-text); }
+  small { display: block; font-size: 13px; color: var(--muted); } }
+.quiet { font-size: 14px; color: var(--muted); }

@@ -4,13 +4,16 @@ import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { LEAGUES } from './leagues';
-import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
+import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, NewsStory, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
 
 /** The feed's name for each match stat, and ours. */
 const STATS: [string, string, string?][] = [
   ['possessionPct', 'Possession', '%'], ['totalShots', 'Shots'], ['shotsOnTarget', 'Shots on target'], ['wonCorners', 'Corners'],
   ['totalPasses', 'Passes'], ['foulsCommitted', 'Fouls'], ['offsides', 'Offsides'], ['yellowCards', 'Yellow cards'], ['redCards', 'Red cards'], ['saves', 'Saves']
 ];
+
+/** Older stories are not news about a match today. */
+const NEWS_MS = 14 * 24 * 60 * 60_000;
 
 /** Scores, fixtures and tables from ESPN's public feed. It needs no key, but ESPN does not document or guarantee it. */
 @Injectable({ providedIn: 'root' })
@@ -75,10 +78,30 @@ export class LiveScoresService {
         clips: (d.videos ?? [])
           .map((v: any) => ({ title: v.headline, url: v.links?.web?.href }))
           .filter((v: any) => v.title && /^https:\/\/www\.espn\.com\//.test(v.url)),
+        goals: (d.keyEvents ?? []).filter((k: any) => k.scoringPlay && !k.shootout).map((k: any) => ({ assistId: /own/i.test(k.type?.type ?? '') ? undefined : k.participants?.[1]?.athlete?.id })),
+        report: d.article?.headline ? this.toStory(d.article, 'This match') : null,
         attendance: d.gameInfo?.attendance ?? 0,
         officials: (d.gameInfo?.officials ?? []).map((o: any) => ({ name: o.displayName ?? o.fullName, role: o.position?.displayName ?? 'Official' }))
       };
     }));
+  }
+
+  /** Recent stories about either club, newest first. Round-ups about many clubs are left out. */
+  getNews(league: string, teams: MatchTeam[]): Observable<NewsStory[]> {
+    return forkJoin(teams.map(t => this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/news?team=${t.id}&limit=50`, {
+      context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true)
+    }).pipe(map(d => (d.articles ?? [])
+      .filter((a: any) => a.headline && (a.categories ?? []).filter((c: any) => c.type === 'team').length <= 3)
+      .map((a: any) => this.toStory(a, t.name))
+      .filter((s: NewsStory | null): s is NewsStory => !!s && Date.now() - s.date.getTime() < NEWS_MS)
+      .slice(0, 4))))).pipe(map(lists => lists.flat()
+        .filter((s, i, all) => all.findIndex(x => x.url === s.url) === i)
+        .sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 6)));
+  }
+
+  private toStory(a: any, about: string): NewsStory | null {
+    const url = String(a.links?.web?.href ?? '').replace(/^http:/, 'https:');
+    return /^https:\/\/www\.espn\.com\//.test(url) ? { title: a.headline, url, date: new Date(a.published), about } : null;
   }
 
   getClub(league: string, teamId: string): Observable<ClubReport> {
@@ -136,7 +159,7 @@ export class LiveScoresService {
   private getFeedTopPlayers(league: string): Observable<TopPlayers> {
     return this.http.get<any>(`${this.BASE}/site/v2/sports/soccer/${league}/statistics`).pipe(map(d => {
       const top = (name: string): Scorer[] => (d.stats?.find((s: any) => s.name === name)?.leaders ?? []).slice(0, 10).map((l: any) => ({
-        name: l.athlete.displayName, team: l.athlete.team?.displayName ?? '', teamId: l.athlete.team?.id ?? '', total: l.value,
+        id: l.athlete.id, name: l.athlete.displayName, team: l.athlete.team?.displayName ?? '', teamId: l.athlete.team?.id ?? '', total: l.value,
         played: l.athlete.statistics?.find((s: any) => s.name === 'appearances')?.value ?? 0
       }));
       return { goals: top('goalsLeaders'), assists: top('assistsLeaders') };
@@ -246,7 +269,8 @@ export class LiveScoresService {
         text: [player, kind].filter(Boolean).join(' '),
         // "45'+2'" sits at 45.
         position: this.percent(parseInt(minute, 10) || 0, minutes),
-        score: d.scoringPlay ? `${goals.home} - ${goals.away}` : ''
+        score: d.scoringPlay ? `${goals.home} - ${goals.away}` : '',
+        ...(d.scoringPlay && !d.ownGoal && { playerId: d.athletesInvolved?.[0]?.id })
       };
     });
   }

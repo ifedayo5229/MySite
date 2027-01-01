@@ -12,7 +12,9 @@ import { MyClubService } from '../../services/football/my-club.service';
 import { LeaderboardService } from '../../services/football/leaderboard.service';
 import { PicksService } from '../../services/football/picks.service';
 import { Counted, liveTables } from '../../services/football/live-table';
+import { GoalChange, goalChange } from '../../services/football/goal-changes';
 import { predict, worth } from '../../services/football/predictor';
+import { ShareCardService } from '../../services/football/share-card.service';
 
 const REFRESH_MS = 10_000;
 /** How often to look at today's scores for the table while another day is open, and at the feed's own table. */
@@ -29,6 +31,8 @@ const REPLAY_MS = 8_000;
 /** How often to look for new highlights videos, and how long after kick-off one is still expected. */
 const VIDEOS_REFRESH_MS = 5 * 60_000;
 const VIDEO_DUE_MS = 2 * 24 * 60 * 60_000;
+
+type View = 'hub' | 'commentary' | 'teams';
 
 @Component({
   selector: 'app-live-football',
@@ -70,7 +74,12 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   moments: Record<string, GoalMoment> = {};
   /** The match card that is open, and which part of it. */
   openId: string | null = null;
-  view: 'commentary' | 'teams' = 'commentary';
+  view: View = 'commentary';
+  /** What each match's latest goal did, by match id. Kept after full time, when the feed's own table has caught up. */
+  changes: Record<string, GoalChange> = {};
+  /** The match whose picture is being made. */
+  sharing: string | null = null;
+  shareNote: { matchId: string; text: string } | null = null;
   /** Null until they load. */
   details: MatchDetails | null = null;
   detailsFailed = false;
@@ -102,7 +111,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   private send$ = new Subject<{ pick: Pick; choice: Outcome | null; before?: Pick }>();
   private momentTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-  constructor(public picks: PicksService, private group: LeaderboardService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer) {}
+  constructor(public picks: PicksService, private group: LeaderboardService, public mine: MyClubService, private alerts: GoalAlertsService, private scores: LiveScoresService, private injuries: InjuriesService, private sanitizer: DomSanitizer, private card: ShareCardService) {}
 
   ngOnInit(): void {
     // switchMap drops the answer for a league or day that the visitor has already left.
@@ -158,7 +167,10 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
         concatMap(() => this.scores.getTopPlayers(this.league.slug, goals).pipe(catchError(() => of(null))))
       )),
       takeUntil(this.destroy$)
-    ).subscribe(top => this.topPlayers = top ?? this.topPlayers ?? null);
+    ).subscribe(top => {
+      this.topPlayers = top ?? this.topPlayers ?? null;
+      this.findChanges();
+    });
 
     this.loadToday$.pipe(
       switchMap(go => !go ? EMPTY : this.scores.getMatches(this.league.slug, undefined, true).pipe(catchError(() => EMPTY))),
@@ -183,6 +195,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     ).subscribe(details => {
       this.details = details;
       this.detailsFailed = false;
+      this.findChanges();
     });
 
     // One at a time, so that a quick change of mind arrives in order.
@@ -232,6 +245,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
     this.tables = this.liveTables = [];
     this.today = null;
     this.counted = {};
+    this.changes = {};
     this.todayAt = this.tablesAt = Date.now();
     // The page's own request covers today, unless it opens on another day.
     this.loadToday$.next(!!day);
@@ -350,7 +364,7 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
   perGame(goals: number, row: TableRow): number { return row.games ? goals / row.games : 0; }
 
   /** Selecting the open part again closes it. */
-  toggle(match: Match, view: 'commentary' | 'teams'): void {
+  toggle(match: Match, view: View): void {
     const id = match.id;
     if (this.openId === id && this.view === view) return this.closeDetails();
     this.view = view;
@@ -359,6 +373,18 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
       this.matchInjuries$ = forkJoin([match.home, match.away].map(t => this.injuries.getTeam(this.league.slug, t.id, t.name)));
       this.load(id);
     }
+  }
+
+  async share(match: Match): Promise<void> {
+    this.sharing = match.id;
+    this.shareNote = null;
+    try {
+      const done = await this.card.share(match, this.league.name, this.changes[match.id]?.lines ?? []);
+      if (done === 'saved') this.shareNote = { matchId: match.id, text: 'The picture is in your downloads, ready to post.' };
+    } catch {
+      this.shareNote = { matchId: match.id, text: 'The picture was not made. Please try again.' };
+    }
+    this.sharing = null;
   }
 
   closeDetails(): void { this.load(null); }
@@ -408,6 +434,17 @@ export class LiveFootballComponent implements OnInit, OnDestroy {
 
   private countLive(): void {
     this.liveTables = liveTables(this.tables, this.today?.matches ?? [], this.league.slug, this.counted);
+    this.findChanges();
+  }
+
+  private findChanges(): void {
+    const matches = this.today?.matches ?? [];
+    for (const m of this.tables.length ? matches : []) {
+      const change = goalChange(m, this.tables, matches, this.league.slug, this.counted, this.topPlayers, m.id === this.openId ? this.details : null);
+      if (change) this.changes[m.id] = change;
+      // A goal that was ruled out leaves nothing behind.
+      else if (!(+m.home.score + +m.away.score)) delete this.changes[m.id];
+    }
   }
 
   /** Keeps the table right while matches are on, and until the feed has added their results. */

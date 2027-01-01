@@ -19,6 +19,35 @@ export function liveTables(tables: LeagueTable[], matches: Match[], league: stri
   });
 }
 
+/** Where every team stands with a match at one score and at another, all other scores being as they are now. Null when the match is not in a table. */
+export function compare(tables: LeagueTable[], matches: Match[], league: string, counted: Counted, match: Match, from: [number, number], to: [number, number]): { before: TableRow[]; after: TableRow[] } | null {
+  if (match.home.games === undefined || match.away.games === undefined) return null;
+  const sides = [match.home, match.away];
+  const clean = tables.map(t => ({ ...t, rows: t.rows.map(row =>
+    sides.some(s => s.id === row.id) && match.state === 'post' && !isMissing(row, match, counted) ? remove(row, match) : row) }));
+  const at = ([home, away]: [number, number]) => {
+    const then: Match = { ...match, state: 'in', home: { ...match.home, score: `${home}` }, away: { ...match.away, score: `${away}` } };
+    const all = [then, ...matches.filter(m => m.id !== match.id)];
+    // Counting writes its own notes, so it gets a copy.
+    return liveTables(clean, all, league, JSON.parse(JSON.stringify(counted))).flatMap(t => t.rows);
+  };
+  const before = at(from), after = at(to);
+  return sides.every(s => after.some(r => r.id === s.id)) ? { before, after } : null;
+}
+
+/** Takes a counted match back out of a row. */
+function remove(row: TableRow, match: Match): TableRow {
+  const [us, them] = match.home.id === row.id ? [match.home, match.away] : [match.away, match.home];
+  const scored = +us.score, conceded = +them.score;
+  const won = +(scored > conceded), drawn = +(scored === conceded), lost = +(scored < conceded);
+  return {
+    ...row,
+    games: row.games - 1, scored: row.scored - scored, conceded: row.conceded - conceded,
+    won: `${+row.won - won}`, drawn: `${+row.drawn - drawn}`, lost: `${+row.lost - lost}`,
+    goalDifference: `${+row.goalDifference - scored + conceded}`, points: `${+row.points - 3 * won - drawn}`
+  };
+}
+
 function isMissing(row: TableRow, match: Match, counted: Counted): boolean {
   const record = (match.home.id === row.id ? match.home : match.away).games;
   if (record === undefined) return false;
