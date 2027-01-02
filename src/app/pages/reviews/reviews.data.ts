@@ -16,6 +16,21 @@ export interface Review {
 /** Newest first. The first one is also shown on the football page. */
 export const REVIEWS: Review[] = [
   {
+    slug: 'brighton-man-united-preview-2-january-2027',
+    kind: 'Preview',
+    match: 'Brighton v Man United',
+    headline: 'Can United end their away run?',
+    summary: 'Brighton have lost once at home all season. United have not won away in the league.',
+    league: 'Premier League',
+    kickoff: '2027-01-02T12:30:00Z',
+    parts: [
+      { text: 'Brighton are third and have lost only once at home all season. Man United are 15th and still looking for their first away league win.' },
+      { heading: 'Brighton at home', text: 'Six wins, one draw and one defeat in eight games, with 21 goals scored and only three let in. They beat Arsenal 3-0 there. No team in the league has conceded fewer than their 12.' },
+      { heading: 'United away', text: 'No wins in nine: three draws and six defeats, with 19 goals conceded. The good news is that they have just won two in a row 2-0, both at home. Bruno Fernandes is their top scorer with eight.' },
+      { heading: 'My prediction', text: 'Brighton to win, 2-0.' }
+    ]
+  },
+  {
     slug: 'leeds-everton-review-1-january-2027',
     kind: 'Review',
     match: 'Leeds 3-1 Everton',
