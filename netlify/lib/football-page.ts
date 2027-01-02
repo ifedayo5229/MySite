@@ -26,6 +26,8 @@ export function siteMap(): string {
 /** Every page of the site is the same file. This swaps the portfolio's name, description and picture for the football ones. */
 export function asFootball(html: string, path = '/football'): string {
   const { title, about, picture } = words(path);
+  // /live is the short link to the same page, so search engines should list only one of them.
+  const address = SITE + (path.startsWith('/football') ? path.replace(/\/$/, '') : '/football');
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${safe(title)}</title>`)
     .replace(/\s*<meta name="keywords"[^>]*>/, '')
@@ -34,5 +36,6 @@ export function asFootball(html: string, path = '/football'): string {
     .replace(/(<meta (?:property="og|name="twitter):title" content=")[^"]*/g, `$1${safe(title)}`)
     .replace(/(<meta (?:name="description|property="og:description|name="twitter:description)" content=")[^"]*/g, `$1${safe(about)}`)
     .replace(/(<meta (?:property="og|name="twitter):image" content=")[^"]*/g, `$1${picture}`)
+    .replace('</head>', `  <link rel="canonical" href="${safe(address)}">\n</head>`)
     .replace(/\/assets\/app\/site-/g, '/assets/app/football-');
 }
