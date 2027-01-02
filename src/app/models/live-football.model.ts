@@ -107,6 +107,8 @@ export interface Player {
   shortName?: string;
   number: string;
   position: string;
+  /** The player's numbered place in the formation. */
+  spot?: string;
   cameOn: boolean;
   wentOff: boolean;
 }

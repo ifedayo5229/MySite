@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
+import { didSub } from './did-sub';
 import { LEAGUES } from './leagues';
 import { BookmakerOdds, ClubMatch, ClubReport, ClubResult, League, LeagueMatch, LeagueTable, Lineup, Match, MatchDay, MatchDetails, MatchEvent, MatchTeam, NewsStory, Scorer, TableRow, TopPlayers } from '../../models/live-football.model';
 import { MatchFacts, SeasonGame, Spot } from './match-analysis';
@@ -296,7 +297,8 @@ export class LiveScoresService {
 
   private toLineup(r: any): Lineup {
     const players = (starter: boolean) => r.roster.filter((p: any) => !!p.starter === starter).map((p: any) => ({
-      id: p.athlete?.id, name: p.athlete?.displayName ?? '', shortName: p.athlete?.shortName?.replace(/^\S+\.\s+/, ''), number: p.jersey ?? '', position: p.position?.abbreviation ?? '', cameOn: !!p.subbedIn, wentOff: !!p.subbedOut
+      id: p.athlete?.id, name: p.athlete?.displayName ?? '', shortName: p.athlete?.shortName?.replace(/^\S+\.\s+/, ''), number: p.jersey ?? '', position: p.position?.abbreviation ?? '', spot: p.formationPlace,
+      cameOn: didSub(p.subbedIn), wentOff: didSub(p.subbedOut)
     }));
     return { team: r.team?.displayName ?? '', formation: r.formation ?? '', starters: players(true), substitutes: players(false) };
   }

@@ -1,4 +1,5 @@
 import { Scorer, TopPlayers } from '../../src/app/models/live-football.model';
+import { didSub } from '../../src/app/services/football/did-sub';
 import { LEAGUES } from '../../src/app/services/football/leagues';
 import { Refused } from './leaderboard';
 
@@ -103,7 +104,7 @@ function count(lists: { goals: Entry[]; assists: Entry[] }, e: any, details: any
   const assists: Goal[] = (details?.keyEvents ?? [])
     .filter((k: any) => k.scoringPlay && !k.shootout && !/own/i.test(k.type?.type ?? '') && k.participants?.[1])
     .map((k: any) => ({ id: k.participants[1].athlete.id, name: k.participants[1].athlete.displayName, teamId: k.team?.id ?? '', team: teamName(e, k.team?.id) }));
-  const played = new Set((details?.rosters ?? []).flatMap((r: any) => r.roster ?? []).filter((p: any) => p.starter || p.subbedIn).map((p: any) => p.athlete.id));
+  const played = new Set((details?.rosters ?? []).flatMap((r: any) => r.roster ?? []).filter((p: any) => p.starter || didSub(p.subbedIn)).map((p: any) => p.athlete.id));
 
   for (const [list, news] of [[lists.goals, goalsOf(e)], [lists.assists, assists]] as const) {
     const full = list.length >= FULL;
